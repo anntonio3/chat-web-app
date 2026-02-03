@@ -1,0 +1,94 @@
+<div class="chat-list-container">
+  
+  <!-- Header -->
+  <div class="header">
+    <h2>Chats</h2>
+    
+    <!--  Botón para ir a perfil -->
+    <button class="btn-perfil" routerLink="/perfil">
+      👤 Perfil
+    </button>
+    
+    <button class="btn-grupos" routerLink="/grupos">
+      👥 Grupos
+    </button>
+    
+    <button class="btn-nuevo" (click)="cargarChats()">
+      Actualizar
+    </button>
+    <button (click)="cerrarSesion()" class="btn-logout">
+      Cerrar sesión
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="cargando" class="loading">
+    Cargando chats...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error">
+    {{ error }}
+  </div>
+
+  <!-- Lista de chats -->
+  <div *ngIf="!cargando && !error" class="chats-list">
+    
+    <!-- Sin chats -->
+    <div *ngIf="chats.length === 0" class="sin-chats">
+      No tienes chats activos
+    </div>
+
+    <!-- Items de chat -->
+    <div 
+      *ngFor="let chat of chats" 
+      class="chat-item"
+      (click)="abrirChat(chat)">
+      
+      <!-- Foto (chat.urlFoto || ) -->
+      <div class="chat-foto">
+        <img 
+          [src]="'assets/default-avatar.png'" 
+          [alt]="chat.nombreChat">
+        
+        <!-- Badge de estado (solo para privados) -->
+        <span 
+          *ngIf="chat.tipoChat === 'privado'" 
+          class="estado-badge"
+          [class.online]="chat.estadoContacto === 'ONLINE'"
+          [class.offline]="chat.estadoContacto === 'OFFLINE'">
+        </span>
+      </div>
+
+      <!-- Info del chat -->
+      <div class="chat-info">
+        <div class="chat-header">
+          <span class="chat-nombre">{{ chat.nombreChat }}</span>
+          <span class="chat-fecha">
+            {{ formatearFecha(chat.fechaUltimoMensaje) }}
+          </span>
+        </div>
+
+        <div class="chat-preview">
+          <span class="ultimo-mensaje">
+            {{ truncarMensaje(chat.ultimoMensaje) }}
+          </span>
+          
+          <!-- Badge de mensajes no leídos -->
+          <span 
+            *ngIf="chat.mensajesNoLeidos && chat.mensajesNoLeidos > 0" 
+            class="badge-no-leidos">
+            {{ chat.mensajesNoLeidos }}
+          </span>
+        </div>
+
+        <!-- Info adicional para grupos -->
+        <div *ngIf="chat.tipoChat === 'grupo'" class="chat-meta">
+          👥 {{ chat.cantidadMiembros }} miembros
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,107 @@
+<div class="miembros-container">
+  
+  <!-- Header -->
+  <div class="header">
+    <button class="btn-volver" (click)="volver()">
+      ← Volver
+    </button>
+    <h2>Miembros del Grupo</h2>
+    <button 
+      *ngIf="esAdmin"
+      class="btn-agregar"
+      (click)="toggleAgregarMiembro()">
+      {{ mostrarAgregarMiembro ? '✖ Cancelar' : '➕ Agregar' }}
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="cargando" class="loading">
+    Cargando miembros...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error">
+    {{ error }}
+  </div>
+
+  <!-- Panel para agregar miembros -->
+  <div *ngIf="mostrarAgregarMiembro && esAdmin" class="agregar-panel">
+    <h3>Agregar Miembro</h3>
+    
+    <div *ngIf="contactosDisponibles.length === 0" class="sin-contactos">
+      Todos tus contactos ya están en el grupo
+    </div>
+
+    <div class="contactos-disponibles">
+      <div 
+        *ngFor="let contacto of contactosDisponibles"
+        class="contacto-item"
+        (click)="agregarMiembro(contacto)">
+        
+        <div class="contacto-info">
+          <span class="contacto-nombre">{{ contacto.nombre }}</span>
+          <span class="contacto-estado">{{ contacto.estadoUsuario }}</span>
+        </div>
+
+        <button class="btn-add">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de miembros -->
+  <div *ngIf="!cargando && !error" class="miembros-list">
+    
+    <!-- Sin miembros (no debería pasar) -->
+    <div *ngIf="miembros.length === 0" class="sin-miembros">
+      No hay miembros en este grupo
+    </div>
+
+    <!-- Items de miembro -->
+    <div 
+      *ngFor="let miembro of miembros" 
+      class="miembro-item"
+      [class.es-admin]="miembro.rol === 'admin'">
+      
+      <!-- Info del miembro -->
+      <div class="miembro-info">
+        <div class="miembro-header">
+          <span class="miembro-nombre">{{ miembro.nombreUsuario }}</span>
+          <span 
+            class="miembro-badge"
+            [class.badge-admin]="miembro.rol === 'admin'"
+            [class.badge-miembro]="miembro.rol === 'miembro'">
+            {{ miembro.rol === 'admin' ? '👑 Admin' : 'Miembro' }}
+          </span>
+        </div>
+
+        <div class="miembro-estado">
+          <span 
+            class="estado-dot"
+            [class.online]="miembro.estadoUsuario === 'ONLINE'"
+            [class.offline]="miembro.estadoUsuario === 'OFFLINE'">
+          </span>
+          {{ miembro.estadoUsuario }}
+        </div>
+      </div>
+
+      <!-- Botón eliminar (solo para admins) -->
+      <button 
+        *ngIf="esAdmin && miembro.rol !== 'admin'"
+        class="btn-eliminar"
+        (click)="eliminarMiembro(miembro)"
+        title="Eliminar miembro">
+        🗑️
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Info adicional -->
+  <div *ngIf="!cargando && miembros.length > 0" class="info-footer">
+    <p>Total de miembros: {{ miembros.length }}</p>
+    <p *ngIf="!esAdmin" class="info-permisos">
+      Solo los administradores pueden gestionar miembros
+    </p>
+  </div>
+
+</div>

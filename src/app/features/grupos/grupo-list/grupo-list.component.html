@@ -1,0 +1,72 @@
+<div class="grupos-container">
+  
+  <!-- Header -->
+  <div class="header">
+    <h2>Mis Grupos</h2>
+    <button class="btn-nuevo" (click)="crearGrupo()">
+      ➕ Crear Grupo
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="cargando" class="loading">
+    Cargando grupos...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error">
+    {{ error }}
+  </div>
+
+  <!-- Lista de grupos -->
+  <div *ngIf="!cargando && !error" class="grupos-list">
+    
+    <!-- Sin grupos -->
+    <div *ngIf="grupos.length === 0" class="sin-grupos">
+      <p>No tienes grupos todavía</p>
+      <button class="btn-primary" (click)="crearGrupo()">
+        Crear tu primer grupo
+      </button>
+    </div>
+
+    <!-- Items de grupo -->
+    <div 
+      *ngFor="let grupo of grupos" 
+      class="grupo-item"
+      (click)="abrirChat(grupo)">
+      
+      <!-- Foto del grupo -->
+      <div class="grupo-foto">
+        <img 
+          [src]="grupo.urlFotoGrupo || 'assets/default-avatar.png'" 
+          [alt]="grupo.nombre">
+      </div>
+
+      <!-- Info del grupo -->
+      <div class="grupo-info">
+        <div class="grupo-header">
+          <span class="grupo-nombre">{{ grupo.nombre }}</span>
+        </div>
+
+        <div class="grupo-meta">
+          <span class="grupo-miembros">
+            👥 {{ grupo.cantidadMiembros }} miembros
+          </span>
+          <span *ngIf="grupo.descripcion" class="grupo-descripcion">
+            {{ grupo.descripcion }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Botón de gestión -->
+      <button 
+        class="btn-gestionar"
+        (click)="gestionarMiembros(grupo, $event)"
+        title="Gestionar miembros">
+        ⚙️
+      </button>
+
+    </div>
+  </div>
+
+</div>

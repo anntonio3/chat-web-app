@@ -1,0 +1,187 @@
+<div class="chat-view-container">
+
+  <!-- HEADER -->
+  <div class="chat-header">
+    <button class="btn-back" (click)="volver()">
+      ← Volver
+    </button>
+
+    <div class="chat-info" *ngIf="chat && !cargando">
+      <img 
+        [src]="chat.urlFoto || 'assets/default-avatar.png'" 
+        [alt]="chat.nombreChat"
+        class="chat-avatar">
+      
+      <div class="chat-details">
+        <h2>{{ chat.nombreChat }}</h2>
+        <span 
+          *ngIf="chat.tipoChat === 'privado'" 
+          class="estado"
+          [class.online]="chat.estadoContacto === 'ONLINE'"
+          [class.offline]="chat.estadoContacto === 'OFFLINE'">
+          {{ chat.estadoContacto === 'ONLINE' ? 'En línea' : 'Desconectado' }}
+        </span>
+        <span *ngIf="chat.tipoChat === 'grupo'" class="miembros">
+          {{ chat.cantidadMiembros }} miembros
+        </span>
+      </div>
+    </div>
+
+    <div *ngIf="cargando" class="loading-header">
+      Cargando...
+    </div>
+  </div>
+
+  <!-- MENSAJES -->
+  <div class="messages-container" #messagesContainer>
+
+    <!-- Loading -->
+    <div *ngIf="cargandoMensajes" class="loading-messages">
+      Cargando mensajes...
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="error" class="error-messages">
+      {{ error }}
+    </div>
+
+    <!-- Sin mensajes -->
+    <div *ngIf="!cargandoMensajes && !error && mensajes.length === 0" class="sin-mensajes">
+      No hay mensajes aún. ¡Escribe el primero!
+    </div>
+
+    <!-- Lista de mensajes -->
+    <div *ngIf="!cargandoMensajes && mensajes.length > 0">
+      
+      <ng-container *ngFor="let mensaje of mensajes; let i = index">
+        
+        <!-- Separador de fecha -->
+        <div *ngIf="mostrarSeparadorFecha(i)" class="separador-fecha">
+          {{ formatearFecha(mensaje.fechaEnvio) }}
+        </div>
+
+        <!-- Mensaje -->
+        <div 
+          class="mensaje-wrapper"
+          [class.propio]="esMensajePropio(mensaje)"
+          [class.ajeno]="!esMensajePropio(mensaje)">
+          
+          <!-- Avatar (solo para mensajes ajenos en grupos) -->
+          <img 
+            *ngIf="!esMensajePropio(mensaje) && chat?.tipoChat === 'grupo'"
+            [src]="mensaje.urlFotoEmisor || 'assets/default-avatar.png'"
+            [alt]="mensaje.nombreEmisor"
+            class="mensaje-avatar">
+
+          <div class="mensaje-bubble">
+            
+            <!-- Nombre del emisor (solo en grupos y mensajes ajenos) -->
+            <div 
+              *ngIf="!esMensajePropio(mensaje) && chat?.tipoChat === 'grupo'" 
+              class="mensaje-nombre">
+              {{ mensaje.nombreEmisor }}
+            </div>
+
+            <!-- Contenido del mensaje -->
+            <div class="mensaje-contenido">
+              
+              <!-- Archivo (si tiene) -->
+              <div *ngIf="mensaje.archivo" class="mensaje-archivo">
+                <a [href]="mensaje.archivo.rutaArchivo" target="_blank">
+                  📎 {{ mensaje.archivo.nombreArchivo }}
+                </a>
+                <span class="archivo-size">
+                  ({{ formatearTamanio(mensaje.archivo.size) }})
+                </span>
+              </div>
+
+              <!-- Texto -->
+              <p>{{ mensaje.contenido }}</p>
+            </div>
+
+            <!-- Metadata (hora + estado) -->
+            <div class="mensaje-metadata">
+              <span class="mensaje-hora">
+                {{ formatearHora(mensaje.fechaEnvio) }}
+              </span>
+              
+              <!-- Estado del mensaje (solo para mensajes propios) -->
+              <span 
+                *ngIf="esMensajePropio(mensaje)" 
+                class="mensaje-estado"
+                [class.enviado]="mensaje.estadoMensaje === 'ENVIADO'"
+                [class.recibido]="mensaje.estadoMensaje === 'RECIBIDO'"
+                [class.leido]="mensaje.estadoMensaje === 'LEIDO'">
+                {{ obtenerIconoEstado(mensaje.estadoMensaje) }}
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+      </ng-container>
+
+    </div>
+
+  </div>
+
+  <!-- INPUT DE MENSAJE -->
+  <div class="input-container">
+    <textarea
+      [(ngModel)]="nuevoMensaje"
+      (keypress)="onKeyPress($event)"
+      [disabled]="enviando"
+      placeholder="Escribe un mensaje..."
+      rows="1"
+      class="mensaje-input">
+    </textarea>
+
+    <button 
+      (click)="enviarMensaje()"
+      [disabled]="!nuevoMensaje.trim() || enviando"
+      class="btn-enviar">
+      {{ enviando ? '...' : '➤' }}
+    </button>
+  </div>
+
+</div>
+
+
+
+<div class="chat-container">
+  
+  <!-- Header del chat -->
+  <div class="chat-header">
+    <button class="btn-volver" (click)="volver()">←</button>
+    <h3>Chat #{{ idChat }}</h3>
+    <span *ngIf="tipoChat === 'GRUPAL'" class="badge-grupo">Grupo</span>
+    <span *ngIf="tipoChat === 'PRIVADO'" class="badge-privado">🔒 E2E</span>
+  </div>
+
+  <!-- Mensajes -->
+  <div class="mensajes-container">
+    
+    <!-- Loading -->
+    <div *ngIf="cargandoMensajes" class="loading">
+      Cargando mensajes cifrados...
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="error" class="error">
+      {{ error }}
+    </div>
+
+    <!-- Lista de mensajes -->
+    <div *ngFor="let mensaje of mensajes" class="mensaje">
+      <div class="mensaje-info">
+        <span class="mensaje-emisor">Usuario #{{ mensaje.idEmisor }}</span>
+        <span class="mensaje-fecha">{{ mensaje.fechaEnvio | date:'short' }}</span>
+      </div>
+      <div class="mensaje-contenido">
+        <!-- ✅ Mostrar contenido descifrado -->
+        {{ mensaje.contenidoDescifrado || '[Cifrando...]' }}
+      </div>
+    </div>
+  </div>
+
+

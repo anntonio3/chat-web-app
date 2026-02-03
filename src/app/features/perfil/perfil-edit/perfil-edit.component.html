@@ -1,0 +1,109 @@
+<div class="editar-perfil-container">
+  
+  <div class="editar-perfil-card">
+    <h2>Editar Perfil</h2>
+
+    <!-- Loading -->
+    <div *ngIf="cargando" class="loading">
+      Cargando datos...
+    </div>
+
+    <!-- Formulario -->
+    <form *ngIf="!cargando" (ngSubmit)="guardarCambios()">
+      
+      <!-- Foto de perfil (preview) -->
+      <div class="foto-preview">
+        <img 
+          [src]="urlFoto || 'assets/default-avatar.png'" 
+          alt="Foto de perfil"
+          class="preview-img">
+      </div>
+
+      <!-- Nombre -->
+      <div class="form-group">
+        <label for="nombre">Nombre *</label>
+        <input
+          id="nombre"
+          type="text"
+          [(ngModel)]="nombre"
+          name="nombre"
+          placeholder="Tu nombre completo"
+          required
+          [disabled]="guardando"
+          maxlength="100"
+        />
+      </div>
+
+      <!-- Descripción -->
+      <div class="form-group">
+        <label for="descripcion">Descripción</label>
+        <textarea
+          id="descripcion"
+          [(ngModel)]="descripcion"
+          name="descripcion"
+          placeholder="Cuéntanos algo sobre ti..."
+          rows="4"
+          [disabled]="guardando"
+          maxlength="500"
+        ></textarea>
+        <small class="char-count">
+          {{ descripcion.length }}/500 caracteres
+        </small>
+      </div>
+
+      <!-- Teléfono -->
+      <div class="form-group">
+        <label for="telefono">Teléfono</label>
+        <input
+          id="telefono"
+          type="number"
+          [(ngModel)]="telefono"
+          name="telefono"
+          placeholder="Ej: 1234567890"
+          [disabled]="guardando"
+        />
+      </div>
+
+      <!-- URL Foto -->
+      <div class="form-group">
+        <label for="urlFoto">URL de la foto</label>
+        <input
+          id="urlFoto"
+          type="text"
+          [(ngModel)]="urlFoto"
+          name="urlFoto"
+          placeholder="https://ejemplo.com/foto.jpg"
+          [disabled]="guardando"
+        />
+        <small class="hint">
+          Ingresa la URL de tu foto de perfil
+        </small>
+      </div>
+
+      <!-- Error -->
+      <p *ngIf="error" class="error-message">
+        {{ error }}
+      </p>
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button 
+          type="button" 
+          class="btn-cancelar"
+          (click)="cancelar()"
+          [disabled]="guardando">
+          Cancelar
+        </button>
+
+        <button 
+          type="submit" 
+          class="btn-guardar"
+          [disabled]="guardando">
+          {{ guardando ? 'Guardando...' : 'Guardar Cambios' }}
+        </button>
+      </div>
+    </form>
+
+  </div>
+
+</div>

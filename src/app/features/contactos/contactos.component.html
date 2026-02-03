@@ -1,0 +1,30 @@
+<p>HOLA ESTAMOS EN CONTACTO</p>
+
+
+
+<h3>Contactos</h3>
+
+<input
+  type="number"
+  placeholder="ID usuario"
+  [(ngModel)]="idContactoUsuario"
+/>
+
+<input
+  type="text"
+  placeholder="Nombre contacto"
+  [(ngModel)]="nombreContacto"
+/>
+
+<button (click)="agregarContacto()">Agregar</button>
+
+<hr>
+
+<ul>
+  <li *ngFor="let c of contactos">
+    {{ c.nombre }} - {{ c.estadoUsuario }}
+    <button (click)="irAlChat(c)">Chat</button>
+  </li>
+</ul>
+
+

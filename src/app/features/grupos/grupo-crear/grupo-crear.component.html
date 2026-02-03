@@ -1,0 +1,98 @@
+<div class="crear-grupo-container">
+  
+  <div class="crear-grupo-card">
+    <h2>Crear Nuevo Grupo</h2>
+
+    <form (ngSubmit)="crearGrupo()">
+      
+      <!-- Nombre del grupo -->
+      <div class="form-group">
+        <label for="nombre">Nombre del grupo *</label>
+        <input
+          id="nombre"
+          type="text"
+          [(ngModel)]="nombreGrupo"
+          name="nombre"
+          placeholder="Ej: Amigos de la universidad"
+          required
+          [disabled]="cargando"
+          maxlength="50"
+        />
+      </div>
+
+      <!-- Descripción -->
+      <div class="form-group">
+        <label for="descripcion">Descripción (opcional)</label>
+        <textarea
+          id="descripcion"
+          [(ngModel)]="descripcion"
+          name="descripcion"
+          placeholder="Breve descripción del grupo"
+          rows="3"
+          [disabled]="cargando"
+          maxlength="200"
+        ></textarea>
+      </div>
+
+      <!-- Selección de contactos -->
+      <div class="form-group">
+        <label>Agregar miembros *</label>
+        
+        <div *ngIf="contactos.length === 0" class="sin-contactos">
+          No tienes contactos todavía
+        </div>
+
+        <div class="contactos-list">
+          <div 
+            *ngFor="let contacto of contactos" 
+            class="contacto-item"
+            [class.seleccionado]="estaSeleccionado(contacto.idContactoUsuario)"
+            (click)="toggleContacto(contacto.idContactoUsuario)">
+            
+            <div class="contacto-info">
+              <span class="contacto-nombre">{{ contacto.nombre }}</span>
+              <span class="contacto-estado">{{ contacto.estadoUsuario }}</span>
+            </div>
+
+            <div class="checkbox">
+              <input 
+                type="checkbox" 
+                [checked]="estaSeleccionado(contacto.idContactoUsuario)"
+                (click)="$event.stopPropagation()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="seleccionados-info">
+          {{ contactosSeleccionados.length }} contacto(s) seleccionado(s)
+        </div>
+      </div>
+
+      <!-- Error -->
+      <p *ngIf="error" class="error-message">
+        {{ error }}
+      </p>
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button 
+          type="button" 
+          class="btn-cancelar"
+          (click)="cancelar()"
+          [disabled]="cargando">
+          Cancelar
+        </button>
+
+        <button 
+          type="submit" 
+          class="btn-crear"
+          [disabled]="cargando">
+          {{ cargando ? 'Creando...' : 'Crear Grupo' }}
+        </button>
+      </div>
+    </form>
+
+  </div>
+
+</div>

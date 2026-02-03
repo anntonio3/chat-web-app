@@ -1,0 +1,268 @@
+.miembros-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 15px;
+}
+
+.header h2 {
+  flex: 1;
+  margin: 0;
+  color: #333;
+  text-align: center;
+}
+
+.btn-volver {
+  padding: 10px 20px;
+  background: #f0f0f0;
+  color: #333;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.btn-volver:hover {
+  background: #e0e0e0;
+}
+
+.btn-agregar {
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform 0.2s;
+}
+
+.btn-agregar:hover {
+  transform: translateY(-2px);
+}
+
+.loading, .error {
+  text-align: center;
+  padding: 20px;
+  color: #666;
+}
+
+.error {
+  color: #c33;
+  background: #fee;
+  border-radius: 8px;
+}
+
+/* Panel agregar miembros */
+.agregar-panel {
+  background: #f9f9f9;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  border: 2px solid #667eea;
+}
+
+.agregar-panel h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #667eea;
+}
+
+.sin-contactos {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+}
+
+.contactos-disponibles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.contacto-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.contacto-item:hover {
+  background: #e8f0fe;
+  transform: translateX(5px);
+}
+
+.contacto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contacto-nombre {
+  font-weight: 600;
+  color: #333;
+}
+
+.contacto-estado {
+  font-size: 13px;
+  color: #999;
+}
+
+.btn-add {
+  width: 35px;
+  height: 35px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.btn-add:hover {
+  transform: scale(1.1);
+}
+
+/* Lista de miembros */
+.sin-miembros {
+  text-align: center;
+  padding: 60px 20px;
+  color: #999;
+}
+
+.miembros-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.miembro-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: all 0.3s;
+}
+
+.miembro-item.es-admin {
+  border: 2px solid #ffd700;
+  background: #fffdf0;
+}
+
+.miembro-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.miembro-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.miembro-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.miembro-nombre {
+  font-weight: 600;
+  font-size: 16px;
+  color: #333;
+}
+
+.miembro-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-admin {
+  background: #ffd700;
+  color: #333;
+}
+
+.badge-miembro {
+  background: #e0e0e0;
+  color: #666;
+}
+
+.miembro-estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #666;
+}
+
+.estado-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.estado-dot.online {
+  background: #4caf50;
+  box-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+}
+
+.estado-dot.offline {
+  background: #999;
+}
+
+.btn-eliminar {
+  padding: 8px 12px;
+  background: #fee;
+  border: 2px solid #fcc;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.2s;
+}
+
+.btn-eliminar:hover {
+  background: #fcc;
+  border-color: #faa;
+  transform: scale(1.1);
+}
+
+/* Footer info */
+.info-footer {
+  margin-top: 20px;
+  padding: 15px;
+  background: #f9f9f9;
+  border-radius: 8px;
+  text-align: center;
+  color: #666;
+}
+
+.info-footer p {
+  margin: 5px 0;
+}
+
+.info-permisos {
+  font-size: 14px;
+  color: #999;
+  font-style: italic;
+}

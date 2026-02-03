@@ -1,0 +1,64 @@
+<div class="perfil-container">
+  
+  <!-- Header -->
+  <div class="header">
+    <button class="btn-volver" (click)="volver()">
+       Volver
+    </button>
+    <h2>Mi Perfil</h2>
+    <button class="btn-editar" (click)="editarPerfil()">
+       Editar
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="cargando" class="loading">
+    Cargando perfil...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error">
+    {{ error }}
+  </div>
+
+  <!-- Perfil -->
+  <div *ngIf="!cargando && !error && perfil" class="perfil-card">
+    
+    <!-- Foto de perfil -->
+    <div class="perfil-foto-container">
+      <img 
+        [src]="perfil.urlFoto || 'assets/default-avatar.png'" 
+        [alt]="perfil.nombre"
+        class="perfil-foto">
+    </div>
+
+    <!-- Info del perfil -->
+    <div class="perfil-info">
+      
+      <div class="info-item">
+        <label>Nombre</label>
+        <p>{{ perfil.nombre }}</p>
+      </div>
+
+      <div class="info-item">
+        <label>Descripción</label>
+        <p class="descripcion">
+          {{ perfil.descripcion || 'Sin descripción' }}
+        </p>
+      </div>
+
+      <div class="info-item">
+        <label>Teléfono</label>
+        <p>{{ perfil.telefono || 'No especificado' }}</p>
+      </div>
+
+    </div>
+
+    <!-- Botón cerrar sesión -->
+    <button class="btn-logout" (click)="cerrarSesion()">
+      🚪 Cerrar Sesión
+    </button>
+
+  </div>
+
+</div>
