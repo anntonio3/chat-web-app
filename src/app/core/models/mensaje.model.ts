@@ -8,6 +8,9 @@ export interface Mensaje {
   idEmisor: number;
   nombreEmisor: string;
   urlFotoEmisor: string | null;
+
+  // NUEVO: Destinatario
+  idDestinatario?: number | null;
   
   // Contenido
   contenido: string;  //  Contenido CIFRADO (Base64)
@@ -30,6 +33,10 @@ export interface EnviarMensajeRequest {
   idChat: number;
   contenido: string;  // ✅ Ya viene cifrado desde el frontend
   tipoContenido: 'texto' | 'imagen' | 'archivo';
+
+  // NUEVO: ID del destinatario (para cifrado)
+  idDestinatario?: number | null;
+
   urlArchivo?: string | null;
   nombreArchivo?: string | null;
 }

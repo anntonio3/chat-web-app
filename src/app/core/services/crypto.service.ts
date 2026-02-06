@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ClavePrivadaCifrada } from '../models/clave.model';
 
-const STORAGE_KEY_PRIVATE = 'encrypted_private_key';
+const STORAGE_KEY_PRIVATE_KEYS = 'encrypted_private_keys';
 
 @Injectable({
   providedIn: 'root'
@@ -281,28 +281,97 @@ export class CryptoService {
     return decoder.decode(decrypted);
   }
 
-  // ========== ALMACENAMIENTO LOCAL ==========
+
+// ========== ALMACENAMIENTO LOCAL (MÚLTIPLES USUARIOS) ==========
 
   /**
-   * Guarda clave privada cifrada en localStorage
+   * ✅ Guarda clave privada cifrada en localStorage (por usuario)
    */
-  guardarClavePrivadaLocal(data: ClavePrivadaCifrada): void {
-    localStorage.setItem(STORAGE_KEY_PRIVATE, JSON.stringify(data));
+  guardarClavePrivadaLocal(data: ClavePrivadaCifrada, usuario: string): void {
+    try {
+      // 1. Obtener todas las claves existentes
+      const allKeys = this.obtenerTodasLasClaves();
+      
+      // 2. Agregar/actualizar la clave del usuario actual
+      allKeys[usuario] = data;
+      
+      // 3. Guardar de vuelta en localStorage
+      localStorage.setItem(STORAGE_KEY_PRIVATE_KEYS, JSON.stringify(allKeys));
+      
+      console.log(`💾 Clave privada guardada para usuario: ${usuario}`);
+    } catch (error) {
+      console.error('Error al guardar clave privada:', error);
+      throw error;
+    }
   }
 
   /**
-   * Obtiene clave privada cifrada desde localStorage
+   * ✅ Obtiene clave privada cifrada desde localStorage (por usuario)
    */
-  obtenerClavePrivadaLocal(): ClavePrivadaCifrada | null {
-    const data = localStorage.getItem(STORAGE_KEY_PRIVATE);
-    return data ? JSON.parse(data) : null;
+  obtenerClavePrivadaLocal(usuario: string): ClavePrivadaCifrada | null {
+    try {
+      // 1. Obtener todas las claves
+      const allKeys = this.obtenerTodasLasClaves();
+      
+      // 2. Retornar la clave del usuario específico
+      const claveUsuario = allKeys[usuario] || null;
+      
+      if (claveUsuario) {
+        console.log(`✅ Clave privada encontrada para usuario: ${usuario}`);
+      } else {
+        console.log(`⚠️ No hay clave privada para usuario: ${usuario}`);
+      }
+      
+      return claveUsuario;
+    } catch (error) {
+      console.error('Error al obtener clave privada:', error);
+      return null;
+    }
   }
 
   /**
-   * Elimina clave privada de localStorage (logout)
+   * ✅ Obtiene TODAS las claves privadas guardadas
    */
-  eliminarClavePrivadaLocal(): void {
-    localStorage.removeItem(STORAGE_KEY_PRIVATE);
+  private obtenerTodasLasClaves(): { [usuario: string]: ClavePrivadaCifrada } {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY_PRIVATE_KEYS);
+      return data ? JSON.parse(data) : {};
+    } catch (error) {
+      console.error('Error al obtener todas las claves:', error);
+      return {};
+    }
+  }
+
+  /**
+   * ✅ Elimina clave privada de un usuario específico (opcional)
+   */
+  eliminarClavePrivadaLocal(usuario: string): void {
+    try {
+      // 1. Obtener todas las claves
+      const allKeys = this.obtenerTodasLasClaves();
+      
+      // 2. Eliminar la clave del usuario específico
+      delete allKeys[usuario];
+      
+      // 3. Guardar de vuelta
+      localStorage.setItem(STORAGE_KEY_PRIVATE_KEYS, JSON.stringify(allKeys));
+      
+      console.log(`🗑️ Clave privada eliminada para usuario: ${usuario}`);
+    } catch (error) {
+      console.error('Error al eliminar clave privada:', error);
+    }
+  }
+
+  /**
+   * ✅ Limpia TODAS las claves privadas (reset completo)
+   */
+  limpiarTodasLasClaves(): void {
+    try {
+      localStorage.removeItem(STORAGE_KEY_PRIVATE_KEYS);
+      console.log('🗑️ Todas las claves privadas eliminadas');
+    } catch (error) {
+      console.error('Error al limpiar todas las claves:', error);
+    }
   }
 
   // ========== GESTIÓN DE CLAVES EN MEMORIA ==========

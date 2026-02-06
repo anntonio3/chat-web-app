@@ -5,11 +5,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { ChatService } from '../../../core/services/chat.service';
 import { MensajeService } from '../../../core/services/mensaje.service';
-import { TokenService } from '../../../core/services/token.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 import { Chat } from '../../../core/models/chat.model';
 import { Mensaje } from '../../../core/models/mensaje.model';
-import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-chat-view',
@@ -25,8 +24,11 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   idChat!: number;
   chat: Chat | null = null;
   mensajes: Mensaje[] = [];
-  idDestinatario!: number;  
-  tipoChat: 'PRIVADO' | 'GRUPAL' = 'PRIVADO';  
+  
+  // ✅ CRÍTICO: Diferenciar entre privado y grupo
+  idDestinatario: number = 0;
+  idGrupo: number = 0;
+  tipoChat: 'privado' | 'grupo' = 'privado';
   
   // Input de mensaje
   nuevoMensaje = '';
@@ -40,37 +42,26 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   // Para auto-scroll
   private shouldScrollToBottom = false;
 
-  // ID del usuario actual (para diferenciar mensajes propios)
-  idUsuarioActual: number | null = null;
-
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private chatService: ChatService,
     private mensajeService: MensajeService,
-    private tokenService: TokenService,
     private authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    // Obtener ID del chat desde la ruta
     this.route.params.subscribe(params => {
       this.idChat = +params['id'];
       
-      // Obtener idDestinatario y tipoChat de queryParams
-      this.route.queryParams.subscribe(params => {
-        this.idDestinatario = Number(params['idDestinatario']) || 0;
-        this.tipoChat = params['tipoChat'] || 'PRIVADO';
-      });
-
+      console.log('📍 Parámetros de ruta:', { idChat: this.idChat });
+      
+      // ✅ Cargar chat primero para obtener tipo y destinatario
       this.cargarChat();
-      this.cargarMensajes();
     });
-
   }
 
   ngAfterViewChecked(): void {
-    // Auto-scroll al fondo cuando se cargan mensajes
     if (this.shouldScrollToBottom) {
       this.scrollToBottom();
       this.shouldScrollToBottom = false;
@@ -78,7 +69,7 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   }
 
   /**
-   * Cargar información del chat
+   * ✅ Cargar información del chat
    */
   cargarChat(): void {
     this.cargando = true;
@@ -86,7 +77,28 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
     this.chatService.obtenerChatPorId(this.idChat).subscribe({
       next: (data) => {
         this.chat = data;
+        
+        console.log('💬 Chat cargado:', data);
+        
+        // ✅ Determinar tipo de chat --------------------------------------
+        const tipo = data.tipoChat?.toLowerCase();
+
+        this.tipoChat = tipo === 'grupal' ? 'grupo' : 'privado';
+
+        
+        // ✅ Extraer destinatario o grupo
+        if (this.tipoChat === 'privado') {
+          this.idDestinatario = data.idDestinatario || data.idContactoUsuario || 0;
+          console.log('✅ Chat privado - idDestinatario:', this.idDestinatario);
+        } else {
+          this.idGrupo = data.idGrupo || 0;
+          console.log('✅ Chat grupal - idGrupo:', this.idGrupo);
+        }
+        
         this.cargando = false;
+        
+        // ✅ Cargar mensajes DESPUÉS de saber el tipo
+        this.cargarMensajes();
       },
       error: (err) => {
         console.error('Error al cargar chat:', err);
@@ -96,20 +108,22 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
     });
   }
 
-
+  /**
+   * ✅ Cargar mensajes (con tipo correcto)
+   */
   cargarMensajes(): void {
     this.cargandoMensajes = true;
+    this.error = null;
 
-    //  CAMBIO: usar listarMensajes en lugar de obtenerMensajesDeChat
-    this.mensajeService.listarMensajes(this.idChat).subscribe({
-      next: (data: Mensaje[]) => {  // ✅ Tipo explícito
+    this.mensajeService.listarMensajes(this.idChat, this.tipoChat).subscribe({
+      next: (data: Mensaje[]) => {
         this.mensajes = data;
         this.cargandoMensajes = false;
         this.shouldScrollToBottom = true;
-        console.log('📥 Mensajes cargados:', data);
+        console.log(`📥 ${data.length} mensajes cargados`);
       },
       error: (err) => {
-        console.error('Error al cargar mensajes:', err);
+        console.error('❌ Error al cargar mensajes:', err);
         this.error = 'No se pudieron cargar los mensajes';
         this.cargandoMensajes = false;
       }
@@ -117,47 +131,53 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   }
 
   /**
-   * Enviar mensaje
+   * ✅ Enviar mensaje
    */
   async enviarMensaje(): Promise<void> {
     if (!this.nuevoMensaje.trim()) {
       return;
     }
 
-    if (!this.idDestinatario) {
-      alert('Error: No se pudo identificar el destinatario');
+    // ✅ Validar según tipo de chat
+    if (this.tipoChat === 'privado' && !this.idDestinatario) {
+      alert('Error: No se pudo identificar el destinatario. Recarga la página.');
       return;
     }
 
     this.enviando = true;
+    const textoOriginal = this.nuevoMensaje.trim();
 
     try {
-      // El servicio ya cifra automáticamente el mensaje
+      console.log(`📤 Enviando mensaje (${this.tipoChat})...`);
+      
       const mensaje = await this.mensajeService.enviarMensaje(
         this.idChat,
-        this.nuevoMensaje.trim(),
-        this.idDestinatario
+        textoOriginal,
+        this.idDestinatario,  // Se ignora si es grupo
+        this.tipoChat
       ).toPromise();
 
-      console.log('✅ Mensaje enviado y cifrado:', mensaje);
+      console.log('✅ Mensaje enviado');
 
-      // Agregar mensaje a la lista (con contenido descifrado)
+      // Agregar a la lista local
       if (mensaje) {
         this.mensajes.push({
           ...mensaje,
-          contenidoDescifrado: this.nuevoMensaje.trim()  // Ya sabemos el texto original
+          contenidoDescifrado: textoOriginal
         });
       }
 
-      // Limpiar input
       this.nuevoMensaje = '';
-
-      // Scroll al fondo
       this.shouldScrollToBottom = true;
 
     } catch (error) {
-      console.error(' Error al enviar mensaje:', error);
-      alert('No se pudo enviar el mensaje cifrado');
+      console.error('❌ Error al enviar mensaje:', error);
+      
+      if (error instanceof Error) {
+        alert(error.message);
+      } else {
+        alert('No se pudo enviar el mensaje. Verifica tu conexión.');
+      }
     } finally {
       this.enviando = false;
     }
@@ -191,7 +211,6 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
     const ayer = new Date(hoy);
     ayer.setDate(ayer.getDate() - 1);
 
-    // Resetear horas para comparación
     const fechaSinHora = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const hoySinHora = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
     const ayerSinHora = new Date(ayer.getFullYear(), ayer.getMonth(), ayer.getDate());
@@ -251,32 +270,31 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   }
 
   /**
- * Formatear tamaño de archivo
- */
-formatearTamanio(bytes: number): string {
-  if (bytes === 0) return '0 Bytes';
-  
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-}
-
-/**
- * Obtener icono según estado del mensaje
- */
-obtenerIconoEstado(estado: string): string {
-  switch (estado) {
-    case 'ENVIADO':
-      return '✓';
-    case 'RECIBIDO':
-      return '✓✓';
-    case 'LEIDO':
-      return '✓✓';
-    default:
-      return '';
+   * Formatear tamaño de archivo
+   */
+  formatearTamanio(bytes: number): string {
+    if (bytes === 0) return '0 Bytes';
+    
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
   }
-}
 
+  /**
+   * Obtener icono según estado del mensaje
+   */
+  obtenerIconoEstado(estado: string): string {
+    switch (estado) {
+      case 'ENVIADO':
+        return '✓';
+      case 'RECIBIDO':
+        return '✓✓';
+      case 'LEIDO':
+        return '✓✓';
+      default:
+        return '';
+    }
+  }
 }

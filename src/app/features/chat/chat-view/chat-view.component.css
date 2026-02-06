@@ -298,3 +298,16 @@
 .messages-container::-webkit-scrollbar-thumb:hover {
   background: #555;
 }
+
+.badge-cifrado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #4caf50;
+  background: rgba(76, 175, 80, 0.1);
+  padding: 3px 8px;
+  border-radius: 12px;
+  margin-top: 4px;
+  font-weight: 600;
+}

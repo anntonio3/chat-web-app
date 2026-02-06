@@ -5,7 +5,6 @@ import { Observable, from } from 'rxjs';
 import { Mensaje, EnviarMensajeRequest } from '../models/mensaje.model';
 import { MensajeCryptoService } from './mensaje-crypto.service';
 import { AuthService } from './auth.service';
-import { ChatService } from './chat.service';
 
 @Injectable({
   providedIn: 'root'
@@ -17,62 +16,77 @@ export class MensajeService {
   constructor(
     private http: HttpClient,
     private mensajeCrypto: MensajeCryptoService,
-    private authService: AuthService,
-    private chatService: ChatService  // ✅ Para obtener info del chat
+    private authService: AuthService
   ) {}
 
   
-  // ✅ Enviar mensaje (CIFRADO)
+  // Enviar mensaje
   
   enviarMensaje(
     idChat: number,
     texto: string,
-    idDestinatario: number
+    idDestinatario: number,
+    tipoChat: 'privado' | 'grupo' = 'privado'
   ): Observable<Mensaje> {
-    return from(this.enviarMensajeCifrado(idChat, texto, idDestinatario));
+    return from(this.enviarMensajeCifrado(idChat, texto, idDestinatario, tipoChat));
   }
 
   private async enviarMensajeCifrado(
     idChat: number,
     texto: string,
-    idDestinatario: number
+    idDestinatario: number,
+    tipoChat: 'privado' | 'grupo'
   ): Promise<Mensaje> {
     
-    console.log(`🔒 Cifrando mensaje para usuario ${idDestinatario}...`);
-    
-    // 1. Cifrar el mensaje
-    const textoCifrado = await this.mensajeCrypto.cifrarMensaje(texto, idDestinatario);
+    let contenidoFinal = texto;
+    let debeEnviarDestinatario = false;
 
-    // 2. Crear request
+    if (tipoChat === 'privado') {
+      if (!idDestinatario) {
+        throw new Error('Se requiere idDestinatario para chats privados');
+      }
+      
+      console.log(`🔒 Cifrando mensaje para usuario ${idDestinatario}...`);
+      contenidoFinal = await this.mensajeCrypto.cifrarMensaje(texto, idDestinatario);
+      debeEnviarDestinatario = true;
+    } else {
+      console.log(`📝 Enviando mensaje sin cifrar (grupo)`);
+    }
+
     const request: EnviarMensajeRequest = {
       idChat: idChat,
-      contenido: textoCifrado,  // ✅ Contenido cifrado
-      tipoContenido: 'texto'
+      contenido: contenidoFinal,
+      tipoContenido: 'texto',
+      idDestinatario: debeEnviarDestinatario ? idDestinatario : null
     };
 
-    // 3. Enviar al backend
     const mensaje = await this.http.post<Mensaje>(
       this.API_URL,
       request
     ).toPromise();
 
-    console.log('✅ Mensaje cifrado enviado al servidor');
+    console.log('✅ Mensaje enviado al servidor');
 
     return mensaje!;
   }
 
   
-  // ✅ Listar mensajes de un chat (DESCIFRADOS)
+  // Listar mensajes
   
-  listarMensajes(idChat: number): Observable<Mensaje[]> {
-    return from(this.listarMensajesDescifrados(idChat));
+  listarMensajes(
+    idChat: number,
+    tipoChat: 'privado' | 'grupo' = 'privado'
+  ): Observable<Mensaje[]> {
+    return from(this.listarMensajesDescifrados(idChat, tipoChat));
   }
 
-  private async listarMensajesDescifrados(idChat: number): Promise<Mensaje[]> {
+  private async listarMensajesDescifrados(
+    idChat: number,
+    tipoChat: 'privado' | 'grupo'
+  ): Promise<Mensaje[]> {
     
-    console.log(`🔓 Obteniendo mensajes cifrados del chat ${idChat}...`);
+    console.log(`🔓 Obteniendo mensajes del chat ${idChat} (${tipoChat})...`);
     
-    // 1. Obtener mensajes cifrados del backend
     const mensajes = await this.http.get<Mensaje[]>(
       `${this.API_URL}/chat/${idChat}`
     ).toPromise();
@@ -81,26 +95,64 @@ export class MensajeService {
       return [];
     }
 
-    // 2. Obtener ID del usuario actual
+    if (tipoChat === 'grupo') {
+      console.log(`📝 Chat grupal: ${mensajes.length} mensajes (sin cifrado)`);
+      return mensajes.map(m => ({
+        ...m,
+        contenidoDescifrado: m.contenido
+      }));
+    }
+
     const idUsuarioActual = this.authService.obtenerIdUsuarioActual();
     
     if (!idUsuarioActual) {
       throw new Error('Usuario no autenticado');
     }
 
-    // 3. Descifrar cada mensaje
+    const participantes = await this.obtenerParticipantesDelChat(idChat, mensajes, idUsuarioActual);
+    console.log('👥 Participantes del chat:', participantes);
+
     const mensajesDescifrados = await Promise.all(
       mensajes.map(async (mensaje) => {
         
-        // Determinar el ID del otro usuario
-        // Si yo envié el mensaje, el "otro" es el destinatario
-        // Si yo recibí el mensaje, el "otro" es el emisor
-        const idOtroUsuario = mensaje.idEmisor === idUsuarioActual
-          ? await this.obtenerIdDestinatarioDelMensaje(mensaje, idChat)
-          : mensaje.idEmisor;
+        if (!mensaje.cifrado || !this.verificarSiEstaCifrado(mensaje.contenido)) {
+          return {
+            ...mensaje,
+            contenidoDescifrado: mensaje.contenido
+          };
+        }
+
+        console.log('📋 Procesando mensaje:', {
+          idMensaje: mensaje.idMensaje,
+          idEmisor: mensaje.idEmisor,
+          idDestinatario: mensaje.idDestinatario,
+          idUsuarioActual: idUsuarioActual
+        });
+
+        let idOtroUsuario: number;
+
+        if (mensaje.idEmisor === idUsuarioActual) {
+          if (mensaje.idDestinatario) {
+            idOtroUsuario = mensaje.idDestinatario;
+            console.log(`✅ Mensaje PROPIO (nuevo) → Descifrar con usuario ${idOtroUsuario}`);
+          } else {
+            idOtroUsuario = participantes.find(id => id !== idUsuarioActual) || 0;
+            console.log(`⚠️ Mensaje PROPIO (antiguo) → Inferir destinatario: ${idOtroUsuario}`);
+          }
+        } else {
+          idOtroUsuario = mensaje.idEmisor;
+          console.log(`✅ Mensaje AJENO → Descifrar con usuario ${idOtroUsuario} (emisor)`);
+        }
+
+        if (!idOtroUsuario) {
+          console.error(`❌ No se pudo determinar el otro usuario`);
+          return {
+            ...mensaje,
+            contenidoDescifrado: '[Error: destinatario desconocido]'
+          };
+        }
 
         try {
-          // Descifrar contenido
           const contenidoDescifrado = await this.mensajeCrypto.descifrarMensaje(
             mensaje.contenido,
             idOtroUsuario
@@ -112,38 +164,44 @@ export class MensajeService {
           };
           
         } catch (error) {
-          console.error(`❌ Error al descifrar mensaje ${mensaje.idMensaje}:`, error);
+          console.error(`❌ Error al descifrar:`, error);
           return {
             ...mensaje,
-            contenidoDescifrado: '[Error al descifrar mensaje]'
+            contenidoDescifrado: '[Reinicia sesión para descifrar]'
           };
         }
       })
     );
 
-    console.log(`✅ ${mensajesDescifrados.length} mensajes descifrados`);
+    console.log(`✅ ${mensajesDescifrados.length} mensajes procesados`);
 
     return mensajesDescifrados;
   }
 
-  
-  // ✅ Obtener ID del destinatario de un mensaje que YO ENVIÉ
-  
-  private async obtenerIdDestinatarioDelMensaje(
-    mensaje: Mensaje,
-    idChat: number
-  ): Promise<number> {
+  private async obtenerParticipantesDelChat(
+    idChat: number,
+    mensajes: Mensaje[],
+    idUsuarioActual: number
+  ): Promise<number[]> {
     
-    // Opción 1: Si el mensaje ya tiene el campo idDestinatario
-    // return mensaje.idDestinatario;
+    const idsUnicos = new Set<number>();
+    
+    mensajes.forEach(m => {
+      idsUnicos.add(m.idEmisor);
+      if (m.idDestinatario) {
+        idsUnicos.add(m.idDestinatario);
+      }
+    });
 
-    // Opción 2: Consultar detalles del chat
-    try {
-      const chat = await this.chatService.obtenerDetallesChat(idChat).toPromise();
-      return chat?.idDestinatario || 0;
-    } catch (error) {
-      console.error('Error al obtener destinatario:', error);
-      return 0;
+    return Array.from(idsUnicos);
+  }
+
+  private verificarSiEstaCifrado(contenido: string): boolean {
+    if (!contenido || contenido.length < 20) {
+      return false;
     }
+
+    const base64Regex = /^[A-Za-z0-9+/]+=*$/;
+    return base64Regex.test(contenido);
   }
 }

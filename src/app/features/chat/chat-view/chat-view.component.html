@@ -6,6 +6,10 @@
       ← Volver
     </button>
 
+    <button (click)="cargarMensajes()" class="btn-refresh">
+      🔄 Actualizar
+    </button>
+
     <div class="chat-info" *ngIf="chat && !cargando">
       <img 
         [src]="chat.urlFoto || 'assets/default-avatar.png'" 
@@ -24,6 +28,11 @@
         <span *ngIf="chat.tipoChat === 'grupo'" class="miembros">
           {{ chat.cantidadMiembros }} miembros
         </span>
+        
+        <!--  Badge de cifrado E2E -->
+        <span *ngIf="chat.tipoChat === 'privado'" class="badge-cifrado">
+          🔒 Cifrado E2E
+        </span>
       </div>
     </div>
 
@@ -37,7 +46,7 @@
 
     <!-- Loading -->
     <div *ngIf="cargandoMensajes" class="loading-messages">
-      Cargando mensajes...
+      🔓 Descifrando mensajes...
     </div>
 
     <!-- Error -->
@@ -95,8 +104,8 @@
                 </span>
               </div>
 
-              <!-- Texto -->
-              <p>{{ mensaje.contenido }}</p>
+              <!-- ✅ MODIFICADO: Mostrar contenido descifrado -->
+              <p>{{ mensaje.contenidoDescifrado || '[Descifrando...]' }}</p>
             </div>
 
             <!-- Metadata (hora + estado) -->
@@ -131,7 +140,7 @@
       [(ngModel)]="nuevoMensaje"
       (keypress)="onKeyPress($event)"
       [disabled]="enviando"
-      placeholder="Escribe un mensaje..."
+      placeholder="Escribe un mensaje cifrado..."
       rows="1"
       class="mensaje-input">
     </textarea>
@@ -140,48 +149,11 @@
       (click)="enviarMensaje()"
       [disabled]="!nuevoMensaje.trim() || enviando"
       class="btn-enviar">
-      {{ enviando ? '...' : '➤' }}
+      {{ enviando ? '🔒' : '➤' }}
     </button>
   </div>
 
 </div>
 
-
-
-<div class="chat-container">
-  
-  <!-- Header del chat -->
-  <div class="chat-header">
-    <button class="btn-volver" (click)="volver()">←</button>
-    <h3>Chat #{{ idChat }}</h3>
-    <span *ngIf="tipoChat === 'GRUPAL'" class="badge-grupo">Grupo</span>
-    <span *ngIf="tipoChat === 'PRIVADO'" class="badge-privado">🔒 E2E</span>
-  </div>
-
-  <!-- Mensajes -->
-  <div class="mensajes-container">
-    
-    <!-- Loading -->
-    <div *ngIf="cargandoMensajes" class="loading">
-      Cargando mensajes cifrados...
-    </div>
-
-    <!-- Error -->
-    <div *ngIf="error" class="error">
-      {{ error }}
-    </div>
-
-    <!-- Lista de mensajes -->
-    <div *ngFor="let mensaje of mensajes" class="mensaje">
-      <div class="mensaje-info">
-        <span class="mensaje-emisor">Usuario #{{ mensaje.idEmisor }}</span>
-        <span class="mensaje-fecha">{{ mensaje.fechaEnvio | date:'short' }}</span>
-      </div>
-      <div class="mensaje-contenido">
-        <!-- ✅ Mostrar contenido descifrado -->
-        {{ mensaje.contenidoDescifrado || '[Cifrando...]' }}
-      </div>
-    </div>
-  </div>
 
 

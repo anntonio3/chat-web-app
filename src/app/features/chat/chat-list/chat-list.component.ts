@@ -46,15 +46,14 @@ export class ChatListComponent implements OnInit {
     });
   }
 
+  /**
+ * ✅ Abrir chat - calcular idDestinatario
+ */
   abrirChat(chat: Chat): void {
-  // Pasar idDestinatario como queryParam
-  this.router.navigate(['/chat', chat.idChat], {
-    queryParams: {
-      idDestinatario: chat.idDestinatario,
-      tipoChat: chat.tipoChat
-    }
-  });
-}
+    //  SIMPLIFICADO: Solo navegar, el componente obtiene todo del backend
+    this.router.navigate(['/chat', chat.idChat]);
+  }
+
 
   /**
    * Formatea la fecha del último mensaje
