@@ -1,30 +1,86 @@
-<p>HOLA ESTAMOS EN CONTACTO</p>
+<div class="contactos-container">
+  
+  <!-- Botón agregar contacto -->
+  <div class="agregar-section">
+    <button 
+      class="btn-agregar-toggle"
+      (click)="mostrarFormulario = !mostrarFormulario">
+      {{ mostrarFormulario ? '✕ Cancelar' : '+ Agregar Contacto' }}
+    </button>
+  </div>
 
+  <!-- Formulario agregar contacto -->
+  <div *ngIf="mostrarFormulario" class="formulario-agregar">
+    <div class="form-group">
+      <input
+        type="text"
+        placeholder="Usuario (ej: antonio)"
+        [(ngModel)]="usuarioContacto"
+        class="input"
+      />
+    </div>
 
+    <div class="form-group">
+      <input
+        type="text"
+        placeholder="Nombre (ej: Antonio)"
+        [(ngModel)]="nombreContacto"
+        class="input"
+      />
+    </div>
 
-<h3>Contactos</h3>
+    <button 
+      class="btn-primary"
+      (click)="agregarContacto()"
+      [disabled]="!usuarioContacto || !nombreContacto">
+      Agregar
+    </button>
+  </div>
 
-<input
-  type="number"
-  placeholder="ID usuario"
-  [(ngModel)]="idContactoUsuario"
-/>
+  <!-- Lista de contactos -->
+  <div class="contactos-list">
+    
+    <!-- Sin contactos -->
+    <div *ngIf="contactos.length === 0" class="sin-contactos">
+      <div class="placeholder-icon">👥</div>
+      <p>No tienes contactos todavía</p>
+      <button class="btn-primary" (click)="mostrarFormulario = true">
+        Agregar tu primer contacto
+      </button>
+    </div>
 
-<input
-  type="text"
-  placeholder="Nombre contacto"
-  [(ngModel)]="nombreContacto"
-/>
+    <!-- Items de contacto -->
+    <div 
+      *ngFor="let contacto of contactos" 
+      class="contacto-item"
+      (click)="irAlChat(contacto)">
+      
+      <!-- Foto -->
+      <div class="contacto-foto">
+        <img 
+          [src]="contacto.urlFoto || 'assets/default-avatar.png'" 
+          [alt]="contacto.nombre">
+        
+        <!-- Badge de estado -->
+        <span 
+          class="estado-badge"
+          [class.online]="contacto.estadoUsuario === 'ONLINE'"
+          [class.offline]="contacto.estadoUsuario === 'OFFLINE'">
+        </span>
+      </div>
 
-<button (click)="agregarContacto()">Agregar</button>
+      <!-- Info del contacto -->
+      <div class="contacto-info">
+        <div class="contacto-nombre">{{ contacto.nombre }}</div>
+        <div class="contacto-estado">
+          {{ contacto.estadoUsuario === 'ONLINE' ? 'En línea' : 'Desconectado' }}
+        </div>
+      </div>
 
-<hr>
+      <!-- Icono chat -->
+      <div class="icono-chat">💬</div>
 
-<ul>
-  <li *ngFor="let c of contactos">
-    {{ c.nombre }} - {{ c.estadoUsuario }}
-    <button (click)="irAlChat(c)">Chat</button>
-  </li>
-</ul>
+    </div>
+  </div>
 
-
+</div>

@@ -1,73 +1,85 @@
-import { UsuarioService } from './../../core/services/usuario.service';
 import { Component, OnInit } from '@angular/core';
-import { TestService } from '../../core/services/test.service';
-import { ContactoService } from '../../core/services/contacto.service';
 import { Router } from '@angular/router';
-import { Contacto } from '../../core/models/contacto.model';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+
+import { ContactoService } from '../../core/services/contacto.service';
+import { Contacto } from '../../core/models/contacto.model';
 
 @Component({
   selector: 'app-contactos',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './contactos.component.html',
-  styleUrl: './contactos.component.css'
+  styleUrls: ['./contactos.component.css']
 })
-export class ContactosComponent implements OnInit{
+export class ContactosComponent implements OnInit {
 
   contactos: Contacto[] = [];
+  mostrarFormulario = false;
 
-  idUsuario!: number;
-
-  // form agregar
-  idContactoUsuario!: number;
+  // Form agregar (✅ CAMBIADO)
+  usuarioContacto = '';  // ✅ Ahora es username
   nombreContacto = '';
 
   constructor(
     private contactoService: ContactoService,
-    private usuarioService: UsuarioService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
     this.cargarContactos();
-    console.log(this.contactos)
   }
 
   cargarContactos(): void {
     this.contactoService.listarContactos().subscribe({
-      next: data => this.contactos = data,
-      error: err => console.error(err)
+      next: data => {
+        this.contactos = data;
+        console.log('📋 Contactos cargados:', data);
+      },
+      error: err => console.error('❌ Error al cargar contactos:', err)
     });
   }
 
   agregarContacto(): void {
+    if (!this.usuarioContacto.trim() || !this.nombreContacto.trim()) {
+      alert('Completa todos los campos');
+      return;
+    }
+
     this.contactoService.agregarContacto({
-      idContactoUsuario: this.idContactoUsuario,
-      nombre: this.nombreContacto
+      usuarioContacto: this.usuarioContacto.trim(),  // ✅ Enviar username
+      nombre: this.nombreContacto.trim()
     }).subscribe({
       next: () => {
-        console.log('Contacto agregado correctamente');
+        console.log('✅ Contacto agregado correctamente');
         this.nombreContacto = '';
-        this.idContactoUsuario = 0;
+        this.usuarioContacto = '';
+        this.mostrarFormulario = false;
         this.cargarContactos();
       },
       error: err => {
-        console.error('Error al agregar contacto:', err);
-        // Mostrar mensaje al usuario
+        console.error('❌ Error al agregar contacto:', err);
         if (err.error?.message) {
-          alert(err.error.message); 
+          alert(err.error.message);
+        } else {
+          alert('Error al agregar contacto');
         }
       }
     });
-}
+  }
 
   irAlChat(contacto: Contacto): void {
     if (contacto.idChatPrivado) {
       this.router.navigate(['/chat', contacto.idChatPrivado]);
+    } else {
+      this.router.navigate(['/chat', 'nuevo'], {
+        queryParams: {
+          idDestinatario: contacto.idContactoUsuario,
+          nombreContacto: contacto.nombre,
+          fotoContacto: contacto.urlFoto
+        }
+      });
     }
   }
-
-
 }

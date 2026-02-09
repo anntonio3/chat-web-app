@@ -1,0 +1,81 @@
+<div class="main-layout">
+  
+  <!-- ========== HEADER ========== -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">ChatWeb</span>
+    </div>
+    
+    <div class="header-right">
+      <button 
+        class="perfil-btn" 
+        (click)="irAPerfil()"
+        [title]="nombreUsuario">
+        <img 
+          *ngIf="fotoUsuario" 
+          [src]="fotoUsuario" 
+          [alt]="nombreUsuario"
+          class="avatar avatar-sm">
+        <div 
+          *ngIf="!fotoUsuario" 
+          class="avatar avatar-sm">
+          {{ obtenerInicialesUsuario() }}
+        </div>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========== CONTENIDO PRINCIPAL ========== -->
+  <div class="main-content">
+    
+    <!-- ========== SIDEBAR (VISIBLE SOLO EN LISTAS) ========== -->
+    <aside class="navigation" *ngIf="mostrarSidebar()">
+      
+      <!-- Tabs de navegación -->
+      <div class="nav-tabs">
+        <button 
+          class="nav-tab"
+          [class.active]="tabActivo === 'contactos'"
+          (click)="cambiarTab('contactos')">
+          contactos
+        </button>
+        
+        <button 
+          class="nav-tab"
+          [class.active]="tabActivo === 'chats'"
+          (click)="cambiarTab('chats')">
+          Chats
+        </button>
+        
+        <button 
+          class="nav-tab"
+          [class.active]="tabActivo === 'grupos'"
+          (click)="cambiarTab('grupos')">
+          grupos
+        </button>
+      </div>
+
+      <!-- Contenido del sidebar -->
+      <div class="nav-content">
+        <router-outlet></router-outlet>
+      </div>
+      
+    </aside>
+
+    <!-- ========== ÁREA PRINCIPAL ========== -->
+    <main class="content-area" [class.full-width]="!mostrarSidebar()">
+      
+      <!-- Si NO es una ruta de lista, mostrar aquí -->
+      <router-outlet *ngIf="!mostrarSidebar()"></router-outlet>
+      
+      <!-- Placeholder (solo si estamos en una lista) -->
+      <div class="placeholder" *ngIf="mostrarSidebar()">
+        <div class="placeholder-icon">💬</div>
+        <h3>Selecciona un chat para comenzar</h3>
+        <p class="text-muted">Elige una conversación de la lista o inicia una nueva</p>
+      </div>
+    </main>
+
+  </div>
+
+</div>

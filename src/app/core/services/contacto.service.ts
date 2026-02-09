@@ -20,13 +20,13 @@ export class ContactoService {
 
   // 🔹 POST /api/contactos
   agregarContacto(payload: {
-    idContactoUsuario: number;
+    usuarioContacto: string;  // ✅ CAMBIADO
     nombre: string;
   }) {
     return this.http.post<Contacto>(
       this.apiUrl,
       {
-        idContactoUsuario: payload.idContactoUsuario,
+        usuarioContacto: payload.usuarioContacto,  // ✅ Enviar username
         nombre: payload.nombre
       }
     );

@@ -1,42 +1,18 @@
 <div class="chat-list-container">
-  
-  <!-- Header -->
-  <div class="header">
-    <h2>Chats</h2>
-    
-    <!--  Botón para ir a perfil -->
-    <button class="btn-perfil" routerLink="/perfil">
-      👤 Perfil
-    </button>
-    
-    <button class="btn-grupos" routerLink="/grupos">
-      👥 Grupos
-    </button>
-    
-    <button class="btn-nuevo" (click)="cargarChats()">
-      Actualizar
-    </button>
-    <button (click)="cerrarSesion()" class="btn-logout">
-      Cerrar sesión
-    </button>
-  </div>
-
-  <!-- Loading -->
-  <div *ngIf="cargando" class="loading">
-    Cargando chats...
-  </div>
-
-  <!-- Error -->
-  <div *ngIf="error" class="error">
-    {{ error }}
-  </div>
 
   <!-- Lista de chats -->
-  <div *ngIf="!cargando && !error" class="chats-list">
+  <div class="chats-list">
     
     <!-- Sin chats -->
-    <div *ngIf="chats.length === 0" class="sin-chats">
-      No tienes chats activos
+    <div *ngIf="!cargando && chats.length === 0" class="sin-chats">
+      <div class="placeholder-icon">💬</div>
+      <p>No tienes chats activos</p>
+      <small>Inicia una conversación desde Contactos</small>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="cargando" class="loading">
+      Cargando chats...
     </div>
 
     <!-- Items de chat -->
@@ -45,13 +21,13 @@
       class="chat-item"
       (click)="abrirChat(chat)">
       
-      <!-- Foto (chat.urlFoto || ) -->
+      <!-- Foto -->
       <div class="chat-foto">
         <img 
-          [src]="'assets/default-avatar.png'" 
+          [src]="chat.urlFoto || 'assets/default-avatar.png'" 
           [alt]="chat.nombreChat">
         
-        <!-- Badge de estado (solo para privados) -->
+        <!-- Badge de estado (solo privados) -->
         <span 
           *ngIf="chat.tipoChat === 'privado'" 
           class="estado-badge"
@@ -70,8 +46,9 @@
         </div>
 
         <div class="chat-preview">
+          <!-- ✅ NO mostrar mensaje cifrado, mostrar placeholder -->
           <span class="ultimo-mensaje">
-            {{ truncarMensaje(chat.ultimoMensaje) }}
+            {{ chat.tipoChat === 'privado' ? '🔒 Mensaje cifrado' : (truncarMensaje(chat.ultimoMensaje) || 'Sin mensajes') }}
           </span>
           
           <!-- Badge de mensajes no leídos -->

@@ -1,9 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { ChatService } from '../../../core/services/chat.service';
 import { Chat } from '../../../core/models/chat.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { Subscription } from 'rxjs';
+import { WebsocketService } from '../../../core/services/websocket.services';
 
 @Component({
   selector: 'app-chat-list',
@@ -12,20 +14,24 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './chat-list.component.html',
   styleUrl: './chat-list.component.css'
 })
-export class ChatListComponent implements OnInit {
+export class ChatListComponent implements OnInit, OnDestroy {
 
   chats: Chat[] = [];
   cargando = false;
   error: string | null = null;
 
+  private wsSubscription?: Subscription;
+
   constructor(
     private chatService: ChatService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private websocketService: WebsocketService
   ) {}
 
   ngOnInit(): void {
     this.cargarChats();
+    this.suscribirseAActualizaciones();
   }
 
   cargarChats(): void {
@@ -46,11 +52,8 @@ export class ChatListComponent implements OnInit {
     });
   }
 
-  /**
- * ✅ Abrir chat - calcular idDestinatario
- */
   abrirChat(chat: Chat): void {
-    //  SIMPLIFICADO: Solo navegar, el componente obtiene todo del backend
+    // Navegación simple
     this.router.navigate(['/chat', chat.idChat]);
   }
 
@@ -112,5 +115,63 @@ export class ChatListComponent implements OnInit {
     }
   }
 
+
+  /**
+   * ✅ NUEVO: Suscribirse a actualizaciones de WebSocket
+   */
+  private suscribirseAActualizaciones(): void {
+    this.wsSubscription = this.websocketService.actualizarChats$.subscribe(notificacion => {
+      if (notificacion && notificacion.idChat) {
+        console.log('🔄 Actualizando chat:', notificacion.idChat);
+        
+        // Recargar solo el chat específico
+        this.actualizarChatEspecifico(notificacion.idChat);
+      }
+    });
+  }
+
+
+  /**
+   * ✅ NUEVO: Actualizar un chat específico
+   */
+  private actualizarChatEspecifico(idChat: number): void {
+    this.chatService.obtenerChatPorId(idChat).subscribe({
+      next: (chatActualizado) => {
+        // Buscar el chat en la lista
+        const index = this.chats.findIndex(c => c.idChat === idChat);
+        
+        if (index !== -1) {
+          // Actualizar chat existente
+          this.chats[index] = chatActualizado;
+          console.log('✅ Chat actualizado:', idChat);
+        } else {
+          // Agregar nuevo chat (si no existía)
+          this.chats.unshift(chatActualizado);
+          console.log('✅ Nuevo chat agregado:', idChat);
+        }
+
+        // ✅ Reordenar por último mensaje
+        this.ordenarChats();
+      },
+      error: (err) => {
+        console.error('❌ Error al actualizar chat:', err);
+      }
+    });
+  }
+
+  /**
+   * ✅ NUEVO: Ordenar chats por fecha del último mensaje
+   */
+  private ordenarChats(): void {
+    this.chats.sort((a, b) => {
+      const fechaA = a.fechaUltimoMensaje ? new Date(a.fechaUltimoMensaje).getTime() : 0;
+      const fechaB = b.fechaUltimoMensaje ? new Date(b.fechaUltimoMensaje).getTime() : 0;
+      return fechaB - fechaA;
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.wsSubscription?.unsubscribe();
+  }
 
 }

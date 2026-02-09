@@ -416,4 +416,49 @@ export class CryptoService {
     }
     return bytes.buffer;
   }
+
+
+  // ========== NUEVO: MANEJO DE DATOS BINARIOS (ARCHIVOS) ==========
+
+  /**
+   * Cifra datos binarios (ArrayBuffer) directamente sin conversión a String
+   * Devuelve: IV (12 bytes) + ContenidoCifrado
+   */
+  async cifrarDatosRaw(data: ArrayBuffer, claveAES: CryptoKey): Promise<ArrayBuffer> {
+    // 1. Generar IV
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+
+    // 2. Cifrar
+    const encrypted = await window.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: iv },
+      claveAES,
+      data
+    );
+
+    // 3. Concatenar IV + Encrypted en un solo buffer
+    const result = new Uint8Array(iv.length + encrypted.byteLength);
+    result.set(iv, 0);
+    result.set(new Uint8Array(encrypted), iv.length);
+
+    return result.buffer;
+  }
+
+  /**
+   * Descifra datos binarios (ArrayBuffer)
+   */
+  async descifrarDatosRaw(data: ArrayBuffer, claveAES: CryptoKey): Promise<ArrayBuffer> {
+    // 1. Extraer IV y Ciphertext
+    const iv = data.slice(0, 12);
+    const ciphertext = data.slice(12);
+
+    // 2. Descifrar
+    const decrypted = await window.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: new Uint8Array(iv) },
+      claveAES,
+      ciphertext
+    );
+
+    return decrypted;
+  }
+
 }

@@ -3,5 +3,6 @@ export interface Usuario {
   nombre: string;
   usuario: string; // username
   estadoUsuario: 'ONLINE' | 'OFFLINE';
+  urlFoto: string;
 }
 

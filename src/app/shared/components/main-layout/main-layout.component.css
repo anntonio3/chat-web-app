@@ -1,0 +1,235 @@
+/* ========== LAYOUT PRINCIPAL ========== */
+.main-layout {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+}
+
+/* ========== HEADER ========== */
+.header {
+  height: var(--header-height);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  z-index: 10;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.logo {
+  font-size: var(--font-2xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.perfil-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  border-radius: var(--border-radius-full);
+  transition: transform var(--transition-fast);
+}
+
+.perfil-btn:hover {
+  transform: scale(1.05);
+}
+
+/* ========== CONTENIDO PRINCIPAL ========== */
+.main-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;        /* 🔑 permite que el hijo scrollee */
+}
+
+/* ========== NAVEGACIÓN LATERAL ========== */
+.navigation {
+  width: var(--nav-width);
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nav-tabs {
+  display: flex;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  padding: var(--spacing-sm);
+  gap: var(--spacing-sm);
+}
+
+.nav-tab {
+  flex: 1;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  font-size: var(--font-md);
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+  text-transform: lowercase;
+}
+
+.nav-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border-radius: var(--border-radius-sm);
+}
+
+.nav-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  background: transparent;
+}
+
+.nav-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ========== ÁREA DE CONTENIDO ========== */
+/*
+.content-area {
+  flex: 1;
+  background: var(--bg-chat);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}*/
+
+
+/* ========== ÁREA DE CONTENIDO (Layout) ========== */
+.content-area {
+  flex: 1;
+  background: var(--bg-chat);
+  
+  /* Restauramos el scroll para tus otras vistas */
+  overflow-y: auto; 
+  overflow-x: hidden;
+
+  /* Esto corrige el problema de que se vea "angosto" */
+  display: flex;
+  flex-direction: column;
+  width: 100%;       /* Ocupar todo el ancho disponible */
+  position: relative;
+}
+
+/* ESTA REGLA ES LA CLAVE DE TODO:
+   Afecta directamente a la etiqueta del componente cargado (ej: <app-chat-view>)
+   Le obliga a ocupar todo el espacio disponible dentro del content-area.
+*/
+router-outlet + * {
+  display: block;    /* O flex, según necesidad interna */
+  width: 100%;
+  height: 100%;      /* Fundamental para que el chat no se corte */
+  min-height: 100%;  /* Asegura altura mínima */
+}
+
+
+/* ========== PLACEHOLDER (cuando no hay chat seleccionado) ========== */
+.placeholder {
+  text-align: center;
+  padding: var(--spacing-xl);
+  max-width: 400px;
+}
+
+.placeholder-icon {
+  font-size: 80px;
+  margin-bottom: var(--spacing-lg);
+  opacity: 0.3;
+}
+
+.placeholder h3 {
+  font-size: var(--font-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.placeholder p {
+  font-size: var(--font-md);
+  line-height: 1.5;
+}
+
+/* ========== RESPONSIVE ========== 
+@media (max-width: 768px) {
+  .navigation {
+    width: 100%;
+  }
+  
+  .content-area {
+    display: none;
+  }
+}*/
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+  
+  /* 1. Que el sidebar ocupe todo el ancho cuando se muestre */
+  .navigation {
+    width: 100%;
+    height: 100%;
+    z-index: 100; /* Asegura que quede encima */
+  }
+  
+  /* 2. AQUÍ ESTABA EL ERROR: Antes tenías display: none */
+  /* Ahora decimos: Si el sidebar NO está (porque estamos en un chat),
+     el content-area debe ocupar el 100% */
+  .content-area {
+    display: flex; /* Asegura que se muestre */
+    width: 100%;
+    height: 100%;
+    position: absolute; /* O fixed, para que ocupe la pantalla completa */
+    top: 0;
+    left: 0;
+    z-index: 200; /* Un nivel más alto para tapar el sidebar si fuera necesario */
+  }
+
+  /* Ajuste vital para que no se vea doble header en móvil si no quieres */
+  .main-content {
+    position: relative; 
+  }
+}
+
+/* ========== TRANSICIONES ========== */
+.nav-content, .content-area {
+  transition: opacity var(--transition-fast);
+}
+
+/* Ocultar router-outlet cuando no está activo */
+router-outlet {
+  display: none;
+}
+
+/* ========== ÁREA PRINCIPAL FULL WIDTH ========== */
+.content-area.full-width {
+  width: 100%;
+}
+
+/* Cuando el sidebar está oculto, el content-area ocupa todo */
+.main-content:has(.navigation) .content-area {
+  flex: 1;
+}

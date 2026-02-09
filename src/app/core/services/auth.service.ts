@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, from, switchMap } from 'rxjs';
+import { Observable, tap, from, switchMap, BehaviorSubject } from 'rxjs';
 
 import { AuthRequest, AuthResponse, RegisterRequest } from '../models/auth.model';
 import { Usuario } from '../models/usuario.model';
@@ -18,13 +18,20 @@ export class AuthService {
   
   private usuarioActual: Usuario | null = null;
 
+  // CAMBIO: Inicializar con función en lugar de llamar método directamente
+  private authStatusSubject = new BehaviorSubject<boolean>(false);
+  public authStatus$ = this.authStatusSubject.asObservable();
+
   constructor(
     private http: HttpClient,
     private tokenService: TokenService,
     private cryptoService: CryptoService,
     private claveService: ClaveService,
     private mensajeCrypto: MensajeCryptoService
-  ) {}
+  ) {
+    // Inicializar estado después del constructor
+    this.authStatusSubject.next(this.estaAutenticado());
+  }
 
   
   // REGISTRO CON GENERACIÓN DE CLAVES ECDH
@@ -85,6 +92,9 @@ export class AuthService {
         
         // Esperar a que se descifre la clave privada
         await this.cargarClavePrivada(data.password, data.usuario);
+
+        // Notificar cambio
+        this.authStatusSubject.next(true); 
         
         return response;
       })
@@ -207,6 +217,9 @@ export class AuthService {
         // Limpiar claves
         this.cryptoService.limpiarClaves();
         this.mensajeCrypto.limpiarCache();
+
+        // Notificar cambio
+        this.authStatusSubject.next(false);
         
         console.log('✅ Sesión cerrada - Claves conservadas en localStorage');
       })
@@ -215,8 +228,14 @@ export class AuthService {
 
   
   // Verificar autenticación
-  
   estaAutenticado(): boolean {
-    return this.tokenService.tieneToken();
+    const token = this.tokenService.obtenerToken();
+    
+    if (!token) {
+      return false;
+    }
+
+    // ✅ Verificar si el token no ha expirado
+    return this.tokenService.tieneToken() && !this.tokenService.tokenExpirado(token);
   }
 }

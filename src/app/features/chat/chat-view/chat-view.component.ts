@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewChecked, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, AfterViewChecked, ElementRef, ViewChild, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,6 +9,8 @@ import { AuthService } from '../../../core/services/auth.service';
 
 import { Chat } from '../../../core/models/chat.model';
 import { Mensaje } from '../../../core/models/mensaje.model';
+import { WebsocketService } from '../../../core/services/websocket.services';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-chat-view',
@@ -17,7 +19,7 @@ import { Mensaje } from '../../../core/models/mensaje.model';
   templateUrl: './chat-view.component.html',
   styleUrl: './chat-view.component.css'
 })
-export class ChatViewComponent implements OnInit, AfterViewChecked {
+export class ChatViewComponent implements OnInit, AfterViewChecked, OnDestroy {
 
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
 
@@ -39,6 +41,11 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   enviando = false;
   error: string | null = null;
 
+  // webSocket
+  private wsSubscriptions: Subscription[] = [];
+  usuarioEscribiendo: string | null = null;
+  private typingTimeout: any;
+
   // Para auto-scroll
   private shouldScrollToBottom = false;
 
@@ -47,17 +54,29 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
     private router: Router,
     private chatService: ChatService,
     private mensajeService: MensajeService,
-    private authService: AuthService
+    private authService: AuthService,
+    private websocketService: WebsocketService
   ) {}
 
   ngOnInit(): void {
-    this.route.params.subscribe(params => {
-      this.idChat = +params['id'];
+    this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
       
-      console.log('📍 Parámetros de ruta:', { idChat: this.idChat });
-      
-      // ✅ Cargar chat primero para obtener tipo y destinatario
-      this.cargarChat();
+      console.log('📍 Parámetros de ruta:', params);
+
+      if (id && id !== 'nuevo') {
+        // CASO 1: Chat existente
+        this.idChat = +id;
+        this.cargarChat();
+        this.cargarMensajes();
+        
+      } else if (id === 'nuevo') {
+        // CASO 2: Chat nuevo (no existe aún)
+        this.manejarChatNuevo();
+      }
+
+      // Suscribirse a mensajes WebSocket
+      this.suscribirseAWebSocket();
     });
   }
 
@@ -131,6 +150,48 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
   }
 
   /**
+   * Manejar chat nuevo (que aún no existe en BD)
+   */
+  private manejarChatNuevo(): void {
+    this.route.queryParams.subscribe(params => {
+      
+      const idDestinatario = params['idDestinatario'];
+      const nombreContacto = params['nombreContacto'];
+      const fotoContacto = params['fotoContacto'];
+      
+      if (!idDestinatario) {
+        alert('Error: No se especificó el destinatario');
+        this.router.navigate(['/chat']);
+        return;
+      }
+
+      console.log('💬 Creando nuevo chat con usuario:', idDestinatario);
+
+      // Configurar chat temporal (aún no existe en BD)
+      this.idChat = 0; // Chat no existe todavía
+      this.tipoChat = 'privado';
+      this.idDestinatario = +idDestinatario;
+      
+      // Crear objeto Chat temporal para la UI
+      this.chat = {
+        idChat: 0,
+        tipoChat: 'privado',
+        nombreChat: nombreContacto || 'Contacto',
+        urlFoto: fotoContacto || 'assets/default-avatar.png',
+        estadoContacto: 'OFFLINE',
+        ultimoMensaje: '',
+        fechaUltimoMensaje: ''
+      } as Chat;
+
+      // No hay mensajes todavía
+      this.mensajes = [];
+      this.cargandoMensajes = false;
+      
+      console.log('✅ Chat temporal creado - listo para primer mensaje');
+    });
+  }
+
+  /**
    * ✅ Enviar mensaje
    */
   async enviarMensaje(): Promise<void> {
@@ -140,7 +201,7 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
 
     // ✅ Validar según tipo de chat
     if (this.tipoChat === 'privado' && !this.idDestinatario) {
-      alert('Error: No se pudo identificar el destinatario. Recarga la página.');
+       //alert('Error: No se pudo identificar el destinatario. Recarga la página.');
       return;
     }
 
@@ -149,9 +210,12 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
 
     try {
       console.log(`📤 Enviando mensaje (${this.tipoChat})...`);
+
+      // Si idChat es 0, pasar null al backend para que cree el chat
+      const idChatParaEnviar = this.idChat === 0 ? null : this.idChat;
       
       const mensaje = await this.mensajeService.enviarMensaje(
-        this.idChat,
+        idChatParaEnviar,  //  Puede ser null si es primer mensaje
         textoOriginal,
         this.idDestinatario,  // Se ignora si es grupo
         this.tipoChat
@@ -159,16 +223,28 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
 
       console.log('✅ Mensaje enviado');
 
-      // Agregar a la lista local
-      if (mensaje) {
+      //  Si era chat nuevo, actualizar idChat con el creado
+      if (this.idChat === 0 && mensaje?.idChat) {
+        console.log(`✅ Chat creado con ID: ${mensaje.idChat}`);
+        this.idChat = mensaje.idChat;
+        
+        // Redirigir a la URL correcta del chat
+        this.router.navigate(['/chat', this.idChat], { replaceUrl: true });
+      }
+
+      // CAMBIO: Solo agregar si es PRIVADO
+      // En grupos, WebSocket ya lo agregará
+      if (this.tipoChat === 'privado' && mensaje) {
         this.mensajes.push({
           ...mensaje,
           contenidoDescifrado: textoOriginal
         });
+        this.shouldScrollToBottom = true;
       }
+      
+      // Para grupos, no agregues aquí, espera a WebSocket
 
       this.nuevoMensaje = '';
-      this.shouldScrollToBottom = true;
 
     } catch (error) {
       console.error('❌ Error al enviar mensaje:', error);
@@ -182,6 +258,7 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
       this.enviando = false;
     }
   }
+
 
   /**
    * Verificar si un mensaje es del usuario actual
@@ -252,22 +329,11 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  /**
-   * Volver a la lista de chats
-   */
   volver(): void {
+    // Volver a la lista
     this.router.navigate(['/chats']);
   }
 
-  /**
-   * Manejar Enter para enviar mensaje
-   */
-  onKeyPress(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      this.enviarMensaje();
-    }
-  }
 
   /**
    * Formatear tamaño de archivo
@@ -297,4 +363,298 @@ export class ChatViewComponent implements OnInit, AfterViewChecked {
         return '';
     }
   }
+
+
+  // ========== PROPIEDADES PARA ARCHIVOS ==========
+  archivoSeleccionado: File | null = null;
+  previsualizacionArchivo: string | null = null;
+
+  // ========== MÉTODOS PARA ARCHIVOS ==========
+
+  /**
+   * ✅ Manejar selección de archivo
+   */
+  onFileSelected(event: any): void {
+    const file = event.target.files[0];
+    
+    if (!file) {
+      return;
+    }
+
+    // Validar tipo de archivo
+    const tiposPermitidos = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf'];
+    if (!tiposPermitidos.includes(file.type)) {
+      alert('Solo se permiten imágenes (PNG, JPG) y archivos PDF');
+      return;
+    }
+
+    // Validar tamaño (10MB máximo)
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      alert('El archivo no debe superar 10MB');
+      return;
+    }
+
+    this.archivoSeleccionado = file;
+
+    // Crear previsualización para imágenes
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        this.previsualizacionArchivo = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      this.previsualizacionArchivo = null;
+    }
+
+    console.log('📎 Archivo seleccionado:', file.name);
+  }
+
+  /**
+   * ✅ Cancelar archivo seleccionado
+   */
+  cancelarArchivo(): void {
+    this.archivoSeleccionado = null;
+    this.previsualizacionArchivo = null;
+  }
+
+  /**
+ * ✅ Enviar archivo CIFRADO
+ */
+  async enviarArchivo(): Promise<void> {
+    if (!this.archivoSeleccionado) {
+      return;
+    }
+
+    //  Validar destinatario (requerido para cifrado)
+    if (this.tipoChat === 'privado' && !this.idDestinatario) {
+      alert('Error: No se pudo identificar el destinatario');
+      return;
+    }
+
+    this.enviando = true;
+
+    try {
+      console.log(`🔒 Enviando archivo CIFRADO: ${this.archivoSeleccionado.name}`);
+
+      let mensaje: Mensaje | undefined;
+
+      // Si idChat es 0, pasar null al backend
+      const idChatParaEnviar = this.idChat === 0 ? null : this.idChat;
+
+      if (this.tipoChat === 'privado') {
+        // ✅ Enviar CIFRADO
+        mensaje = await this.mensajeService.enviarMensajeConArchivoCifrado(
+          idChatParaEnviar,  //  Puede ser null
+          this.archivoSeleccionado,
+          this.idDestinatario
+        ).toPromise();
+      } else {
+        // Grupo: SIN cifrar (por ahora)
+        mensaje = await this.mensajeService.enviarMensajeConArchivo(
+          idChatParaEnviar,  // Puede ser null
+          this.archivoSeleccionado
+        ).toPromise();
+      }
+
+      console.log('✅ Archivo enviado');
+
+      //  Si era chat nuevo, actualizar idChat
+      if (this.idChat === 0 && mensaje?.idChat) {
+        console.log(`✅ Chat creado con ID: ${mensaje.idChat}`);
+        this.idChat = mensaje.idChat;
+        this.router.navigate(['/chat', this.idChat], { replaceUrl: true });
+      }
+
+      if (mensaje) {
+        this.mensajes.push(mensaje);
+      }
+
+      this.cancelarArchivo();
+      this.shouldScrollToBottom = true;
+
+    } catch (error) {
+      console.error('❌ Error al enviar archivo:', error);
+      alert('No se pudo enviar el archivo');
+    } finally {
+      this.enviando = false;
+    }
+  }
+
+
+  /**
+   * ✅ Abrir/Descargar archivo (CORREGIDO)
+   */
+  abrirArchivo(mensaje: Mensaje): void {
+    if (!mensaje.archivo) {
+      return;
+    }
+
+    const url = mensaje.archivo.rutaArchivoDescifrado || mensaje.archivo.rutaArchivo;
+    const nombreArchivo = mensaje.archivo.nombreArchivo;
+    const tipoArchivo = mensaje.archivo.tipoArchivo;
+
+    console.log('📥 Abriendo archivo:', { url, nombreArchivo, tipoArchivo });
+
+    // Para imágenes: abrir en nueva pestaña
+    if (tipoArchivo && tipoArchivo.startsWith('image/')) {
+      window.open(url, '_blank');
+      return;
+    }
+
+    // Para otros archivos: forzar descarga
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombreArchivo || 'archivo';
+    
+    // ✅ CRÍTICO: Agregar al DOM temporalmente para Safari/Firefox
+    document.body.appendChild(a);
+    a.click();
+    
+    // Limpiar después de un momento
+    setTimeout(() => {
+      document.body.removeChild(a);
+      
+      // Si es blob URL, liberar memoria
+      if (url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    }, 100);
+  }
+
+  /**
+   * ✅ Verificar si hay archivo o texto para enviar
+   */
+  puedeEnviar(): boolean {
+    return (this.nuevoMensaje.trim().length > 0 || this.archivoSeleccionado !== null) && !this.enviando;
+  }
+
+  /**
+   * ✅ Manejar envío (detecta si es archivo o texto)
+   */
+  async manejarEnvio(): Promise<void> {
+    if (this.archivoSeleccionado) {
+      await this.enviarArchivo();
+    } else {
+      await this.enviarMensaje();
+    }
+  }
+
+  /**
+ * ✅ Obtener icono del botón enviar
+ */
+  obtenerIconoBotonEnviar(): string {
+    if (this.enviando) {
+      return this.archivoSeleccionado ? '📤' : '🔒';
+    }
+    return '➤';
+  }
+
+  /**
+   * ✅ Obtener título del botón enviar
+   */
+  obtenerTituloBotonEnviar(): string {
+    if (this.enviando) {
+      return this.archivoSeleccionado ? 'Enviando archivo cifrado...' : 'Cifrando mensaje...';
+    }
+    
+    if (this.archivoSeleccionado) {
+      return this.tipoChat === 'privado' 
+        ? 'Enviar archivo cifrado' 
+        : 'Enviar archivo';
+    }
+    
+    return this.tipoChat === 'privado'
+      ? 'Enviar mensaje cifrado'
+      : 'Enviar mensaje';
+  }
+
+
+  // WEBSOCKET ----------------------------
+
+  /**
+   *  Suscribirse a eventos de WebSocket
+   */
+  private suscribirseAWebSocket(): void {
+    
+    // 1. Mensajes nuevos
+    const sub1 = this.websocketService.mensajes$.subscribe(mensaje => {
+      if (mensaje && mensaje.idChat === this.idChat) {
+        console.log('📨 Mensaje nuevo vía WebSocket:', mensaje);
+        
+        // Agregar a la lista
+        this.mensajes.push(mensaje);
+        this.shouldScrollToBottom = true;
+
+        // Marcar como recibido (si no es mío)
+        if (!this.esMensajePropio(mensaje)) {
+          this.websocketService.marcarComoRecibido(mensaje.idMensaje);
+        }
+      }
+    });
+
+    // 2. Indicador de escritura
+    const sub2 = this.websocketService.typing$.subscribe(notificacion => {
+      if (notificacion && notificacion.idChat === this.idChat) {
+        const idUsuarioActual = this.authService.obtenerIdUsuarioActual();
+        
+        // Solo mostrar si NO soy yo
+        if (notificacion.idUsuario !== idUsuarioActual) {
+          this.usuarioEscribiendo = notificacion.nombreUsuario || 'Alguien';
+          
+          // Limpiar después de 3 segundos
+          clearTimeout(this.typingTimeout);
+          this.typingTimeout = setTimeout(() => {
+            this.usuarioEscribiendo = null;
+          }, 3000);
+        }
+      }
+    });
+
+    // 3. Estados de mensaje (✓✓)
+    const sub3 = this.websocketService.estadosMensaje$.subscribe(notificacion => {
+      if (notificacion && notificacion.idMensaje) {
+        // Actualizar estado en la lista
+        const mensaje = this.mensajes.find(m => m.idMensaje === notificacion.idMensaje);
+        
+        if (mensaje && notificacion.estado) {
+          mensaje.estadoMensaje = notificacion.estado as any;
+          console.log(`✓✓ Mensaje ${notificacion.idMensaje} → ${notificacion.estado}`);
+        }
+      }
+    });
+
+    this.wsSubscriptions.push(sub1, sub2, sub3);
+
+    // Suscribirse a este chat específico
+    this.websocketService.suscribirseAChat(this.idChat);
+
+    // Marcar todos los mensajes como leídos al abrir el chat
+    setTimeout(() => {
+      this.websocketService.marcarChatComoLeido(this.idChat);
+    }, 1000);
+  }
+
+  /**
+   * Enviar evento "escribiendo"
+   */
+  onKeyPress(event: KeyboardEvent): void {
+    // Enviar typing cada vez que escribe
+    this.websocketService.enviarTyping(this.idChat);
+
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.enviarMensaje();
+    }
+  }
+
+  ngOnDestroy(): void {
+    // Limpiar suscripciones
+    this.wsSubscriptions.forEach(sub => sub.unsubscribe());
+    
+    // Desuscribirse del chat
+    this.websocketService.desuscribirseDeChat(this.idChat);
+  }
+
 }

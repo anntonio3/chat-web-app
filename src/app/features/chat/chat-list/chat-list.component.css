@@ -1,73 +1,66 @@
 .chat-list-container {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.header h2 {
-  margin: 0;
-}
-
-.btn-nuevo {
-  padding: 8px 16px;
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.btn-nuevo:hover {
-  background: #0056b3;
-}
-
-.loading, .error, .sin-chats {
-  text-align: center;
-  padding: 40px;
-  color: #666;
-}
-
-.error {
-  color: #dc3545;
-}
-
-.chats-list {
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  background: var(--bg-sidebar);
 }
 
+/* Lista de chats */
+.chats-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.loading {
+  text-align: center;
+  padding: var(--spacing-lg);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+}
+
+.sin-chats {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--text-secondary);
+}
+
+.placeholder-icon {
+  font-size: 60px;
+  margin-bottom: var(--spacing-md);
+  opacity: 0.3;
+}
+
+.sin-chats small {
+  display: block;
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-xs);
+}
+
+/* Chat item */
 .chat-item {
   display: flex;
   align-items: center;
-  padding: 12px;
-  background: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--transition-fast);
 }
 
 .chat-item:hover {
-  background: #f5f5f5;
+  background: var(--primary-bg);
 }
 
 .chat-foto {
   position: relative;
-  margin-right: 12px;
+  flex-shrink: 0;
 }
 
 .chat-foto img {
   width: 50px;
   height: 50px;
-  border-radius: 50%;
+  border-radius: var(--border-radius-full);
   object-fit: cover;
 }
 
@@ -77,94 +70,74 @@
   right: 2px;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
-  border: 2px solid white;
+  border-radius: var(--border-radius-full);
+  border: 2px solid var(--bg-secondary);
 }
 
 .estado-badge.online {
-  background: #28a745;
+  background: #4caf50;
 }
 
 .estado-badge.offline {
-  background: #6c757d;
+  background: #999;
 }
 
 .chat-info {
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
 }
 
 .chat-header {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   margin-bottom: 4px;
 }
 
 .chat-nombre {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--font-md);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-fecha {
-  font-size: 12px;
-  color: #999;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-left: var(--spacing-sm);
 }
 
 .chat-preview {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-sm);
 }
 
 .ultimo-mensaje {
-  font-size: 14px;
-  color: #666;
+  flex: 1;
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .badge-no-leidos {
-  background: #007bff;
-  color: white;
-  border-radius: 10px;
+  background: var(--primary);
+  color: var(--text-on-primary);
   padding: 2px 8px;
-  font-size: 12px;
+  border-radius: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
+  flex-shrink: 0;
 }
 
 .chat-meta {
-  font-size: 12px;
-  color: #999;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   margin-top: 4px;
-}
-
-.btn-grupos {
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: transform 0.2s;
-}
-
-.btn-grupos:hover {
-  transform: translateY(-2px);
-}
-
-.btn-perfil {
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: transform 0.2s;
-}
-
-.btn-perfil:hover {
-  transform: translateY(-2px);
 }

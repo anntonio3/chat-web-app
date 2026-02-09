@@ -11,6 +11,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
 
+    provideZoneChangeDetection({ eventCoalescing: true }),
+
     // HttpClient con interceptores del DI
     provideHttpClient(
       withInterceptors([errorInterceptor]),

@@ -1,13 +1,9 @@
 <div class="chat-view-container">
 
-  <!-- HEADER -->
+  <!-- ========== HEADER ========== -->
   <div class="chat-header">
     <button class="btn-back" (click)="volver()">
       ← Volver
-    </button>
-
-    <button (click)="cargarMensajes()" class="btn-refresh">
-      🔄 Actualizar
     </button>
 
     <div class="chat-info" *ngIf="chat && !cargando">
@@ -18,6 +14,7 @@
       
       <div class="chat-details">
         <h2>{{ chat.nombreChat }}</h2>
+        
         <span 
           *ngIf="chat.tipoChat === 'privado'" 
           class="estado"
@@ -25,11 +22,12 @@
           [class.offline]="chat.estadoContacto === 'OFFLINE'">
           {{ chat.estadoContacto === 'ONLINE' ? 'En línea' : 'Desconectado' }}
         </span>
+        
         <span *ngIf="chat.tipoChat === 'grupo'" class="miembros">
           {{ chat.cantidadMiembros }} miembros
         </span>
         
-        <!--  Badge de cifrado E2E -->
+        <!-- Badge de cifrado E2E (solo chats privados) -->
         <span *ngIf="chat.tipoChat === 'privado'" class="badge-cifrado">
           🔒 Cifrado E2E
         </span>
@@ -41,8 +39,16 @@
     </div>
   </div>
 
-  <!-- MENSAJES -->
+  <!-- ========== MENSAJES ========== -->
   <div class="messages-container" #messagesContainer>
+
+    <!-- Indicador de "escribiendo..." -->
+    <div *ngIf="usuarioEscribiendo" class="typing-indicator">
+      <span>{{ usuarioEscribiendo }} está escribiendo...</span>
+      <span class="dots">
+        <span>.</span><span>.</span><span>.</span>
+      </span>
+    </div>
 
     <!-- Loading -->
     <div *ngIf="cargandoMensajes" class="loading-messages">
@@ -69,6 +75,11 @@
           {{ formatearFecha(mensaje.fechaEnvio) }}
         </div>
 
+        <!-- ✅ LEYENDA DE CIFRADO E2E (solo la primera vez) -->
+        <div *ngIf="i === 0 && chat?.tipoChat === 'privado'" class="leyenda-cifrado">
+          🔒 Los mensajes están protegidos con cifrado de extremo a extremo
+        </div>
+
         <!-- Mensaje -->
         <div 
           class="mensaje-wrapper"
@@ -91,24 +102,55 @@
               {{ mensaje.nombreEmisor }}
             </div>
 
-            <!-- Contenido del mensaje -->
+            <!-- ========== CONTENIDO DEL MENSAJE ========== -->
             <div class="mensaje-contenido">
               
-              <!-- Archivo (si tiene) -->
+              <!-- ✅ ARCHIVO (si tiene) -->
               <div *ngIf="mensaje.archivo" class="mensaje-archivo">
-                <a [href]="mensaje.archivo.rutaArchivo" target="_blank">
-                  📎 {{ mensaje.archivo.nombreArchivo }}
+                
+                <!-- IMAGEN (cifrada o sin cifrar) -->
+                <img 
+                  *ngIf="mensaje.archivo.tipoArchivo && mensaje.archivo.tipoArchivo.startsWith('image/')"
+                  [src]="mensaje.archivo.rutaArchivoDescifrado || mensaje.archivo.rutaArchivo"
+                  alt="Imagen"
+                  class="archivo-imagen"
+                  (click)="abrirArchivo(mensaje)"
+                  [style.cursor]="'pointer'">
+
+                <!-- PDF U OTRO ARCHIVO (cifrado o sin cifrar) -->
+                <a 
+                  *ngIf="mensaje.archivo.tipoArchivo && !mensaje.archivo.tipoArchivo.startsWith('image/')"
+                  (click)="abrirArchivo(mensaje); $event.preventDefault()"
+                  class="archivo-link"
+                  style="cursor: pointer;">
+                  📄 {{ mensaje.archivo.nombreArchivo }}
+                  <span *ngIf="mensaje.archivo.size" class="archivo-size">
+                    ({{ formatearTamanio(mensaje.archivo.size) }})
+                  </span>
                 </a>
-                <span class="archivo-size">
-                  ({{ formatearTamanio(mensaje.archivo.size) }})
+
+                <!-- Indicador de archivo cifrado -->
+                <span 
+                  *ngIf="mensaje.cifrado && mensaje.archivo.rutaArchivoDescifrado" 
+                  class="badge-archivo-cifrado">
+                  🔒 Cifrado
                 </span>
               </div>
 
-              <!-- ✅ MODIFICADO: Mostrar contenido descifrado -->
-              <p>{{ mensaje.contenidoDescifrado || '[Descifrando...]' }}</p>
+              <!-- ✅ TEXTO (solo si NO hay archivo O si tiene texto adicional) -->
+              <p *ngIf="!mensaje.archivo || mensaje.contenidoDescifrado">
+                {{ mensaje.contenidoDescifrado || mensaje.contenido || '[Descifrando...]' }}
+              </p>
+
+              <!-- Indicador de error de descifrado -->
+              <p 
+                *ngIf="mensaje.cifrado && !mensaje.contenidoDescifrado && !mensaje.archivo" 
+                class="error-descifrado">
+                ⚠️ Error al descifrar mensaje
+              </p>
             </div>
 
-            <!-- Metadata (hora + estado) -->
+            <!-- ========== METADATA ========== -->
             <div class="mensaje-metadata">
               <span class="mensaje-hora">
                 {{ formatearHora(mensaje.fechaEnvio) }}
@@ -134,23 +176,87 @@
 
   </div>
 
-  <!-- INPUT DE MENSAJE -->
+  <!-- ========== INPUT DE MENSAJE CON ARCHIVOS ========== -->
   <div class="input-container">
-    <textarea
-      [(ngModel)]="nuevoMensaje"
-      (keypress)="onKeyPress($event)"
-      [disabled]="enviando"
-      placeholder="Escribe un mensaje cifrado..."
-      rows="1"
-      class="mensaje-input">
-    </textarea>
+    
+    <!-- ✅ VISTA PREVIA DE ARCHIVO -->
+    <div *ngIf="archivoSeleccionado" class="archivo-preview">
+      <div class="preview-content">
+        
+        <!-- Previsualización de imagen -->
+        <img 
+          *ngIf="previsualizacionArchivo" 
+          [src]="previsualizacionArchivo" 
+          alt="Vista previa"
+          class="preview-image">
+        
+        <!-- Info de archivo (PDF u otro) -->
+        <div *ngIf="!previsualizacionArchivo" class="preview-file">
+          <span class="file-icon">📄</span>
+          <div class="file-info">
+            <span class="file-name">{{ archivoSeleccionado.name }}</span>
+            <span class="file-size">({{ formatearTamanio(archivoSeleccionado.size) }})</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Botón cancelar -->
+      <button 
+        (click)="cancelarArchivo()" 
+        class="btn-cancel-file"
+        title="Cancelar archivo">
+        ✕
+      </button>
+    </div>
 
-    <button 
-      (click)="enviarMensaje()"
-      [disabled]="!nuevoMensaje.trim() || enviando"
-      class="btn-enviar">
-      {{ enviando ? '🔒' : '➤' }}
-    </button>
+    <!-- ✅ INPUT WRAPPER -->
+    <div class="input-wrapper">
+      
+      <!-- Botón adjuntar archivo -->
+      <button 
+        class="btn-attach"
+        (click)="fileInput.click()"
+        [disabled]="enviando"
+        title="Adjuntar archivo (imágenes o PDF)">
+        📎
+      </button>
+
+      <!-- Input oculto para archivos -->
+      <input
+        #fileInput
+        type="file"
+        accept="image/*,.pdf"
+        (change)="onFileSelected($event)"
+        style="display: none;">
+
+      <!-- Textarea para texto -->
+      <textarea
+        [(ngModel)]="nuevoMensaje"
+        (keypress)="onKeyPress($event)"
+        [disabled]="enviando"
+        [placeholder]="archivoSeleccionado ? 'Archivo seleccionado (opcional: agrega un mensaje)' : 'Escribe un mensaje cifrado...'"
+        rows="1"
+        class="mensaje-input">
+      </textarea>
+
+      <!-- Botón enviar -->
+      <button 
+        (click)="manejarEnvio()"
+        [disabled]="!puedeEnviar()"
+        class="btn-enviar"
+        [title]="obtenerTituloBotonEnviar()">
+        {{ obtenerIconoBotonEnviar() }}
+      </button>
+      
+    </div>
+
+    <!-- ✅ INDICADOR DE CIFRADO -->
+    <div *ngIf="chat?.tipoChat === 'privado'" class="cifrado-indicator">
+      <span class="cifrado-text">
+        🔒 Los mensajes y archivos están protegidos con cifrado de extremo a extremo
+      </span>
+    </div>
+
   </div>
 
 </div>

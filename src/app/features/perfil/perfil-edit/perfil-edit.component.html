@@ -1,6 +1,7 @@
 <div class="editar-perfil-container">
-  
+
   <div class="editar-perfil-card">
+
     <h2>Editar Perfil</h2>
 
     <!-- Loading -->
@@ -10,8 +11,8 @@
 
     <!-- Formulario -->
     <form *ngIf="!cargando" (ngSubmit)="guardarCambios()">
-      
-      <!-- Foto de perfil (preview) -->
+
+      <!-- Foto de perfil -->
       <div class="foto-preview">
         <img 
           [src]="urlFoto || 'assets/default-avatar.png'" 
@@ -19,19 +20,34 @@
           class="preview-img">
       </div>
 
-      <!-- Nombre -->
-      <div class="form-group">
-        <label for="nombre">Nombre *</label>
-        <input
-          id="nombre"
-          type="text"
-          [(ngModel)]="nombre"
-          name="nombre"
-          placeholder="Tu nombre completo"
-          required
-          [disabled]="guardando"
-          maxlength="100"
-        />
+      <div class="form-grid">
+
+        <!-- Nombre -->
+        <div class="form-group">
+          <label for="nombre">Nombre *</label>
+          <input
+            id="nombre"
+            type="text"
+            [(ngModel)]="nombre"
+            name="nombre"
+            required
+            maxlength="100"
+            [disabled]="guardando"
+          />
+        </div>
+
+        <!-- Teléfono -->
+        <div class="form-group">
+          <label for="telefono">Teléfono</label>
+          <input
+            id="telefono"
+            type="number"
+            [(ngModel)]="telefono"
+            name="telefono"
+            [disabled]="guardando"
+          />
+        </div>
+
       </div>
 
       <!-- Descripción -->
@@ -41,27 +57,13 @@
           id="descripcion"
           [(ngModel)]="descripcion"
           name="descripcion"
-          placeholder="Cuéntanos algo sobre ti..."
           rows="4"
-          [disabled]="guardando"
           maxlength="500"
+          [disabled]="guardando"
         ></textarea>
         <small class="char-count">
           {{ descripcion.length }}/500 caracteres
         </small>
-      </div>
-
-      <!-- Teléfono -->
-      <div class="form-group">
-        <label for="telefono">Teléfono</label>
-        <input
-          id="telefono"
-          type="number"
-          [(ngModel)]="telefono"
-          name="telefono"
-          placeholder="Ej: 1234567890"
-          [disabled]="guardando"
-        />
       </div>
 
       <!-- URL Foto -->
@@ -72,7 +74,6 @@
           type="text"
           [(ngModel)]="urlFoto"
           name="urlFoto"
-          placeholder="https://ejemplo.com/foto.jpg"
           [disabled]="guardando"
         />
         <small class="hint">
@@ -85,10 +86,10 @@
         {{ error }}
       </p>
 
-      <!-- Botones -->
+      <!-- Acciones -->
       <div class="form-actions">
         <button 
-          type="button" 
+          type="button"
           class="btn-cancelar"
           (click)="cancelar()"
           [disabled]="guardando">
@@ -96,14 +97,16 @@
         </button>
 
         <button 
-          type="submit" 
+          type="submit"
           class="btn-guardar"
           [disabled]="guardando">
           {{ guardando ? 'Guardando...' : 'Guardar Cambios' }}
         </button>
       </div>
+
     </form>
 
   </div>
 
 </div>
+

@@ -22,5 +22,16 @@ export class TokenService {
   tieneToken(): boolean {
     return !!this.obtenerToken();
   }
+
+  tokenExpirado(token: string): boolean {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const expiracion = payload.exp * 1000; // Convertir a milisegundos
+      return Date.now() > expiracion;
+    } catch (error) {
+      return true;
+    }
+  }
+
 }
 

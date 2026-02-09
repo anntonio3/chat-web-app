@@ -20,6 +20,9 @@ export interface Mensaje {
   
   // Archivo (si aplica)
   archivo?: Archivo;
+
+  // NUEVO: Metadata de archivo
+  metadata?: string;
   
   // Metadata
   fechaEnvio: string; // ISO string
@@ -30,7 +33,7 @@ export interface Mensaje {
 
 // DTO para enviar mensaje
 export interface EnviarMensajeRequest {
-  idChat: number;
+  idChat: number | null;
   contenido: string;  // ✅ Ya viene cifrado desde el frontend
   tipoContenido: 'texto' | 'imagen' | 'archivo';
 
@@ -39,6 +42,9 @@ export interface EnviarMensajeRequest {
 
   urlArchivo?: string | null;
   nombreArchivo?: string | null;
+
+  // NUEVO: Metadata
+  metadata?: string;
 }
 
 

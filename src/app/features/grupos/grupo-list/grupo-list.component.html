@@ -1,10 +1,9 @@
 <div class="grupos-container">
   
-  <!-- Header -->
-  <div class="header">
-    <h2>Mis Grupos</h2>
-    <button class="btn-nuevo" (click)="crearGrupo()">
-      ➕ Crear Grupo
+  <!-- Botón crear grupo -->
+  <div class="crear-section">
+    <button class="btn-crear" (click)="crearGrupo()">
+      + Crear Grupo
     </button>
   </div>
 
@@ -23,6 +22,7 @@
     
     <!-- Sin grupos -->
     <div *ngIf="grupos.length === 0" class="sin-grupos">
+      <div class="placeholder-icon">👥</div>
       <p>No tienes grupos todavía</p>
       <button class="btn-primary" (click)="crearGrupo()">
         Crear tu primer grupo
@@ -44,21 +44,13 @@
 
       <!-- Info del grupo -->
       <div class="grupo-info">
-        <div class="grupo-header">
-          <span class="grupo-nombre">{{ grupo.nombre }}</span>
-        </div>
-
-        <div class="grupo-meta">
-          <span class="grupo-miembros">
-            👥 {{ grupo.cantidadMiembros }} miembros
-          </span>
-          <span *ngIf="grupo.descripcion" class="grupo-descripcion">
-            {{ grupo.descripcion }}
-          </span>
+        <div class="grupo-nombre">{{ grupo.nombre }}</div>
+        <div class="grupo-miembros">
+          👥 {{ grupo.cantidadMiembros }} miembros
         </div>
       </div>
 
-      <!-- Botón de gestión -->
+      <!-- Botón gestionar -->
       <button 
         class="btn-gestionar"
         (click)="gestionarMiembros(grupo, $event)"
